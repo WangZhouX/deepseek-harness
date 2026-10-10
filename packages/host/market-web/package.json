@@ -1,7 +1,7 @@
 {
   "name": "@deepseek-ai/dsh-host-market-web",
   "description": "独立中文合约行情网页、分类筛选与滚动24小时涨跌榜",
-  "version": "0.2.1-alpha.1",
+  "version": "0.2.1-alpha.2",
   "publishConfig": {
     "access": "public"
   },

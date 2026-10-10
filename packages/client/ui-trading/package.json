@@ -1,7 +1,7 @@
 {
   "name": "@deepseek-ai/dsh-client-ui-trading",
   "description": "保留智能体对话并在内置浏览器打开独立行情页面",
-  "version": "0.2.1-alpha.1",
+  "version": "0.2.1-alpha.2",
   "publishConfig": {
     "access": "public"
   },

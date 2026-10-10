@@ -108,7 +108,7 @@ export interface PackageRegistration {
   readonly config: ParsedConfig
   /** The parsed package.json content. */
   readonly manifest: Record<string, unknown>
-  /** Export subpaths owned by this face for dual-face packages. */
+  /** 运行时分面或显式编译项目拥有的公开导出路径。 */
   readonly exportSubpaths?: readonly string[]
 }
 
@@ -499,7 +499,21 @@ export class WorkspaceAnalyzer {
           manifest,
         }
         if (!isDualFacePackage(manifest)) {
-          registrations.push(registration)
+          if (configPath === join(packageRoot, 'tsconfig.json')) {
+            registrations.push(registration)
+          } else {
+            // 仅共享类型的 Client 编译项目不拥有同包中的 Host 运行时入口；缺失源仍交由导出校验报错。
+            const sourceFiles = new Set(registration.config.parsed.fileNames.map(realPath))
+            registrations.push({
+              ...registration,
+              exportSubpaths: packageExportTargets(manifest)
+                .filter(([, target]) => {
+                  const sourcePath = sourcePathForExport(packageRoot, target)
+                  return !existsSync(sourcePath) || sourceFiles.has(realPath(sourcePath))
+                })
+                .map(([subpath]) => subpath),
+            })
+          }
         } else if (configPath === join(packageRoot, 'tsconfig.json')) {
           registrations.push(
             { ...registration, face: 'host', exportSubpaths: hostExportSubpaths(manifest) },
@@ -632,6 +646,9 @@ class FaceAnalyzer {
   private readonly nodes = new Map<TypeNodeId, TypeNodeModel>()
   private readonly exportsByPackage = new Map<string, ExportRecord[]>()
   private readonly nodeOrdinals = new Map<string, number>()
+  /** Registration and package lookups per source path; the registration set is fixed per analyzer. */
+  private readonly registrationByFile = new Map<string, PackageRegistration | undefined>()
+  private readonly packageNameByFile = new Map<string, string>()
   private staticLookups: readonly StaticLookupDeclaration[] | undefined
   private staticContexts: ReadonlyMap<string, StaticContextDeclaration> | undefined
 
@@ -2659,14 +2676,22 @@ class FaceAnalyzer {
   }
 
   private registrationForFile(file: string): PackageRegistration | undefined {
+    if (this.registrationByFile.has(file)) return this.registrationByFile.get(file)
     const path = realPath(file)
-    return this.allRegistrations
+    const registration = this.allRegistrations
       .find(registration => registration.face === this.face && isWithin(path, registration.root))
+    this.registrationByFile.set(file, registration)
+    return registration
   }
 
   private packageNameForFile(file: string): string {
+    const cached = this.packageNameByFile.get(file)
+    if (cached !== undefined) return cached
     const path = realPath(file)
-    return this.allRegistrations.find(registration => isWithin(path, registration.root))?.name ?? '<external>'
+    const name = this.allRegistrations
+      .find(registration => isWithin(path, registration.root))?.name ?? '<external>'
+    this.packageNameByFile.set(file, name)
+    return name
   }
 
   private allocateNodeId(site: ts.Node): TypeNodeId {
@@ -2928,7 +2953,9 @@ function classShape(node: ts.ClassDeclaration): ts.ClassDeclaration {
     (ts.canHaveModifiers(member) ? ts.getModifiers(member) : undefined)?.some(modifier =>
       modifier.kind === ts.SyntaxKind.PrivateKeyword || modifier.kind === ts.SyntaxKind.ProtectedKeyword) ?? false
   const members = node.members.flatMap((member): ts.ClassElement[] => {
-    if (nonPublic(member) || (ts.isPropertyDeclaration(member) && ts.isPrivateIdentifier(member.name))) return []
+    const name = ts.getNameOfDeclaration(member)
+    if (ts.isClassStaticBlockDeclaration(member) || nonPublic(member)
+      || (name !== undefined && ts.isPrivateIdentifier(name))) return []
     if (ts.isMethodDeclaration(member)) {
       return [ts.factory.updateMethodDeclaration(
         member,
@@ -3245,9 +3272,15 @@ function formatProgramDiagnostic(root: string, face: TypertFace, diagnostic: ts.
 }
 
 const realPathCache = new Map<string, string>()
+/** Normalized form per requested path; `resolve` reads only the process working directory. */
+const absolutePathCache = new Map<string, string>()
 
 function realPath(path: string): string {
-  const absolute = resolve(path)
+  let absolute = absolutePathCache.get(path)
+  if (absolute === undefined) {
+    absolute = resolve(path)
+    absolutePathCache.set(path, absolute)
+  }
   const cached = realPathCache.get(absolute)
   if (cached !== undefined) return cached
   // Only existing paths are memoized: a path can come into existence later,

@@ -113,14 +113,16 @@ export interface SessionSnapshotComparisonOptions extends Omit<NormalizeOptions,
   nativeWriterOutput?: true
 }
 
-/** Return every known spelling of the generated cwd, most specific first. */
+/** 返回已知执行目录的原文与JSON转义拼写，优先匹配较长形式。 */
 function cwdSpellings(ctx: NormalizeContext): string[] {
   const spellings = [...new Set([ctx.cwd, ...ctx.cwdAliases ?? []])]
     .filter(spelling => spelling.length > 0)
   const macAliases = spellings
     .filter(spelling => spelling.startsWith('/') && !spelling.startsWith('/private/'))
     .map(spelling => `/private${spelling}`)
-  return [...new Set([...spellings, ...macAliases])]
+  return [...new Set([...spellings, ...macAliases].flatMap(spelling => [
+    spelling, JSON.stringify(spelling).slice(1, -1),
+  ]))]
     .sort((left, right) => right.length - left.length)
 }
 

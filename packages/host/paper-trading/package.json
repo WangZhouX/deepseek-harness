@@ -1,7 +1,7 @@
 {
   "name": "@deepseek-ai/dsh-host-paper-trading",
   "description": "共享模拟交易账户、精确资金账本与智能体接口",
-  "version": "0.2.1-alpha.1",
+  "version": "0.2.1-alpha.2",
   "publishConfig": {
     "access": "public"
   },

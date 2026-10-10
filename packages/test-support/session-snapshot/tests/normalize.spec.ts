@@ -311,6 +311,24 @@ describe('normalizeSessionLog', () => {
     expect(out).not.toContain(ctx.cwd)
   })
 
+  it.each(['canonical', 'native'] as const)('归一化%s模式中JSON引用的Windows执行目录，保留无关路径与相似前缀', (cwdPathMode) => {
+    const windowsCtx: NormalizeContext = { sessionIds: [], cwd: String.raw`C:\Users\runner\AppData\Local\Temp\dsh-log-snap-abc123` }
+    const directory = `Current working directory: ${JSON.stringify(windowsCtx.cwd)}.`
+    const unrelated = JSON.stringify(String.raw`C:\Users\runner\other\dsh-log-snap-abc123`)
+    const lookalikes = [JSON.stringify(`${windowsCtx.cwd}.backup`), JSON.stringify(`${windowsCtx.cwd}-backup`)]
+    const ev = JSON.stringify({ type: 'user/message', data: {
+      content: [{ type: 'text', text: `Current runtime context.\n\n${directory}` }],
+      source: { kind: 'runtime-context', form: 'snapshot', sections: [{ name: 'working-directory:current', text: directory }] },
+      unrelated, lookalikes, regex: String.raw`\d+\w+`,
+    } })
+    const normalized = normalizeSessionLog(`${header({ cwd: windowsCtx.cwd })}\n${ev}\n`, windowsCtx, { cwdPathMode })
+    expect(JSON.parse(normalized.trim().split('\n')[1] as string)).toEqual({ type: 'user/message', data: {
+      content: [{ type: 'text', text: 'Current runtime context.\n\nCurrent working directory: "{{cwd}}".' }],
+      source: { kind: 'runtime-context', form: 'snapshot', sections: [{ name: 'working-directory:current', text: 'Current working directory: "{{cwd}}".' }] },
+      unrelated, lookalikes, regex: String.raw`\d+\w+`,
+    } })
+  })
+
   it('scrubs cwd at file URI and chained-punctuation boundaries in event data', () => {
     const ev = JSON.stringify({
       type: 'tool/result',
@@ -956,6 +974,22 @@ describe('normalizeSessionSnapshot', () => {
 })
 
 describe('tokenizeSessionFixtureCwd', () => {
+  it('将JSON引用的Windows目录保存为固定点，不保留随机临时目录拼写', () => {
+    const cwd = String.raw`C:\Users\runner\AppData\Local\Temp\dsh-log-snap-abc123`
+    const text = `Current working directory: ${JSON.stringify(cwd)}.`
+    const raw = [
+      JSON.stringify({ type: 'session', cwd }),
+      JSON.stringify({ type: 'user/message', data: { text, unrelated: JSON.stringify(String.raw`C:\another\directory`) } }),
+      '',
+    ].join('\n')
+    const tokenized = tokenizeSessionFixtureCwd(raw)
+    expect(tokenized.split('\n').filter(Boolean).map(line => JSON.parse(line) as Record<string, unknown>)).toEqual([
+      { type: 'session', cwd: '{{cwd}}' },
+      { type: 'user/message', data: { text: 'Current working directory: "{{cwd}}".', unrelated: JSON.stringify(String.raw`C:\another\directory`) } },
+    ])
+    expect(tokenizeSessionFixtureCwd(tokenized)).toBe(tokenized)
+  })
+
   it.each([
     {
       name: 'macOS',

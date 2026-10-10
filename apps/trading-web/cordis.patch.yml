@@ -2,7 +2,17 @@
   config:
     preference: zh
 
+# Web工作区直接在页面选择目录，避免本机原生弹窗遮挡。
+- id: directory-picker
+  disabled: true
+
 - insert:
+    - id: directory-picker-browse
+      name: '@deepseek-ai/dsh-host-directory-picker-browse'
+
+    - id: ui-directory-picker-browse
+      name: '@deepseek-ai/dsh-client-ui-directory-picker-browse'
+
     # 当前直接访问独立网页，DSH 内的可选入口暂不启用。
     - id: ui-trading
       name: '@deepseek-ai/dsh-client-ui-trading'

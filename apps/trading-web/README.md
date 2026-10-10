@@ -36,10 +36,10 @@ pnpm run start:trading
 
 `init:trading` 从官方 `web` 模板创建 `trading-web` profile。此命令只用于首次初始化，重复执行会因为 profile 已存在而报错。`link:trading` 将本目录的应用组合链接到该 profile；后续启动使用 `start:trading`，不重复初始化。
 
-启动后直接在浏览器打开 [http://127.0.0.1:3092/](http://127.0.0.1:3092/)。该页面独立运行，不依赖 DSH 内置 Browser 或聊天会话。终端另行输出的认证地址用于 DSH 原有界面。缺少构建产物时，先完成构建再启动。官方 Web 启动参数可以继续传递：
+启动后直接在浏览器打开 [http://127.0.0.1:3092/](http://127.0.0.1:3092/)。该页面独立运行，不依赖 DSH 内置 Browser 或聊天会话。DSH聊天界面默认使用3080端口，终端输出的认证地址用于首次访问。缺少构建产物时，先完成构建再启动。官方 Web 启动参数可以继续传递：
 
 ```sh
-pnpm run start:trading -- --port 3091 --no-open
+pnpm run start:trading -- --no-open
 ```
 
 开发时可在另一终端执行 `pnpm run watch:trading`，监听交易插件的产物。也可在本目录使用 `pnpm run init`、`pnpm run link`、`pnpm run start` 和 `pnpm run watch`，这些命令委托根目录的对应脚本。
@@ -47,6 +47,16 @@ pnpm run start:trading -- --port 3091 --no-open
 开发脚本通过 Node 的 `--env-file` 加载 [`development.env`](development.env)，默认 `DSH_HOME` 指向 `apps/trading-web/.dsh-home`。已有环境变量优先于文件中的值；如果终端已设置 `DSH_HOME`，先移除它以使用默认隔离目录，或明确指定需要的目录。默认目录由本目录的 `.gitignore` 忽略，保存 profile 与运行数据。
 
 DSH 主界面默认端口沿用官方 Web 组合，可使用 `--port` 调整。行情服务仅监听本机 `127.0.0.1`，默认端口为 `3092`；设置 `DSH_MARKET_PORT` 可同时修改行情监听端口和入口 URL。若通过代理访问行情，可另设 `DSH_MARKET_URL` 为浏览器实际可达的 HTTP(S) 地址，并保持它与 DSH 主界面不同源。`DSH_MARKET_USDM_URL`、`DSH_MARKET_COINM_URL`、`DSH_MARKET_SPOT_URL`和`DSH_MARKET_OPTIONS_URL`分别覆盖合约、现货和期权公开API根地址。
+
+“添加工作区”使用官方网页内目录选择器，选择现有目录后登记工作区；不用切换到Windows原生文件夹窗口。团队模式使用官方Agent Teams组合包，开启后主智能体可创建成员、互发消息并打开成员独立会话。
+
+在插件页开启“智能体团队”，或在仓库根目录通过官方CLI将本地团队组合包加入此profile：
+
+```sh
+node --env-file=apps/trading-web/development.env --import tsx/esm apps/cli/src/bin.ts plugin --profile trading-web add link:./packages/experimental/agent-team-profile
+```
+
+加入组合包后重新启动`start:trading`。此配置保存在开发运行目录，沿用已有模型凭证和模拟账户，不需要重新初始化profile。
 
 网页以顶部导航和左侧目录切换合约列表、涨幅榜与跌幅榜，默认每页 50 条，可选 20 或 100 条。地址保存筛选和页码，支持浏览器前进后退。网页每 5 秒读取当前页，后端从完整缓存筛选、排序后分页；币安服务后台每 30 秒刷新，缓存读取期限为 15 秒。部署时在补丁中调整刷新、缓存和超时配置。网络不可达时检查各来源错误；曾成功的数据会保留并标为过期，不会替换成示例行情。
 
@@ -81,6 +91,7 @@ DSH 主界面默认端口沿用官方 Web 组合，可使用 `--port` 调整。�
 <a id="further-exploration"></a>
 ## 进一步探索
 
+- [DSH升级与基础验收](docs/DSH升级与基础验收记录.md)记录alpha.2升级、3080端口恢复、工作区、真实模型与团队通信检查。
 - [初始化设计](docs/初始化设计.md)与[初始化计划](docs/初始化计划.md)说明本应用的范围。
 - [行情首版设计](docs/行情首版设计.md)与[实施计划](docs/行情首版实施计划.md)说明当前行情功能和模块划分。
 - [行情导航与分页设计](docs/行情导航与分页设计.md)说明页面切换、服务端分页和请求取消。
@@ -109,7 +120,7 @@ DSH 主界面默认端口沿用官方 Web 组合，可使用 `--port` 调整。�
 <a id="model-experience"></a>
 ## 模型体验
 
-此组合挂载的模拟交易工具进入模型工具目录，智能体可直接查询公开报价、账户和历史，并提交模拟订单；具体参数与输出由[模拟交易服务](../../packages/host/paper-trading/README.md)及[工具目录](../../docs/tool-catalog.zh.md)维护。独立网页不自动进入模型上下文，原生调用不向模型提供本地HTTP令牌。
+间接影响，通过此组合挂载的[模拟交易工具](../../packages/host/paper-trading/README.md)提供报价、账户、历史与模拟订单调用，其声明和结果由DSH记录并进入模型上下文，独立网页不自动进入上下文，原生调用不提供本地HTTP令牌。
 
 #### KV 缓存影响
 

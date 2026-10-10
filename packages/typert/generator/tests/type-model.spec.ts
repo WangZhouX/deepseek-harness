@@ -160,6 +160,8 @@ describe('WorkspaceAnalyzer', { timeout: 60_000 }, () => {
       location: { file: 'packages/host/src/index.ts' },
     })
     expect(agent?.text).toContain('export class Agent<State extends object = {')
+    // A static initialization block, like a private member, has no type-level meaning.
+    expect(agent?.text).not.toMatch(/static\s*\{|secret|generation|hiddenStep/)
     expect(agent?.members.map(member => member.name)).toEqual(['id', 'state', 'label', 'label', 'run'])
     const service = host?.packages[0]?.services.find(candidate => candidate.key === 'demo')
     const members = new Map(host?.graph.declarations
@@ -1115,6 +1117,56 @@ describe('WorkspaceAnalyzer', { timeout: 60_000 }, () => {
     ])
   })
 
+  it('keeps host exports out of a types-only client compiler leaf', () => {
+    const root = copyFixture('typert-types-only-client-')
+    configureTypesOnlyClient(root)
+
+    const analyzer = new WorkspaceAnalyzer({ root, packages: ['@fixture/shared'] })
+    const model = analyzer.analyze()
+    const host = model.faces.find(face => face.face === 'host')?.packages[0]
+    const client = model.faces.find(face => face.face === 'client')?.packages[0]
+    expect(host?.services.map(service => service.key)).toEqual(['shared'])
+    expect([...new Set(host?.exports.map(item => item.subpath))]).toEqual(['.', './tools', './types'])
+    expect(client?.exports.map(item => ({ subpath: item.subpath, name: item.name }))).toEqual([
+      { subpath: './types', name: 'SharedRecord' },
+    ])
+    expect(client?.services).toEqual([])
+    expect(analyzer.discoverPackages()).toContainEqual({
+      package: '@fixture/shared',
+      root: 'packages/shared',
+      faces: ['client', 'host'],
+    })
+  })
+
+  it.each([
+    { face: 'host', file: 'index.ts' },
+    { face: 'client', file: 'types.ts' },
+  ] as const)('rejects invalid source in an explicit $face compiler leaf', ({ face, file }) => {
+    const root = copyFixture('typert-invalid-leaf-')
+    configureTypesOnlyClient(root)
+    const sourcePath = join(root, 'packages/shared/src', file)
+    writeFileSync(sourcePath, `${readFileSync(sourcePath, 'utf8')}\nexport const invalid: number = 'invalid'\n`)
+
+    expect(() => new WorkspaceAnalyzer({ root, packages: ['@fixture/shared'], faces: [face] }).analyze())
+      .toThrow(`typert(${face}): packages/shared/src/${file}:`)
+    expect(() => new WorkspaceAnalyzer({ root, packages: ['@fixture/shared'], faces: [face] }).analyze())
+      .toThrow('TypeScript TS2322')
+  })
+
+  it.each(['host', 'client'] as const)('rejects missing export sources in an explicit %s compiler leaf', (face) => {
+    const root = copyFixture('typert-missing-leaf-export-')
+    configureTypesOnlyClient(root)
+    const manifestPath = join(root, 'packages/shared/package.json')
+    const manifest = JSON.parse(readFileSync(manifestPath, 'utf8')) as {
+      exports: Record<string, { types: string }>
+    }
+    manifest.exports['./missing'] = { types: './lib/types/missing.d.ts' }
+    writeFileSync(manifestPath, JSON.stringify(manifest))
+
+    expect(() => new WorkspaceAnalyzer({ root, packages: ['@fixture/shared'], faces: [face] }).analyze())
+      .toThrow(`typert(${face}): @fixture/shared export ./missing resolves to missing source`)
+  })
+
   it('accepts package export forms while skipping artifact-only rows and unexported packages', { timeout: 180_000 }, () => {
     const root = copyFixture('typert-export-forms-')
     const hostRoot = join(root, 'packages/host')
@@ -1445,6 +1497,55 @@ function copyFixture(prefix: string): string {
   temporaryRoots.push(root)
   cpSync(fixtureRoot, root, { recursive: true })
   return root
+}
+
+function configureTypesOnlyClient(root: string): void {
+  const packageRoot = join(root, 'packages/shared')
+  mkdirSync(join(packageRoot, 'src'), { recursive: true })
+  writeFileSync(join(packageRoot, 'package.json'), JSON.stringify({
+    name: '@fixture/shared',
+    type: 'module',
+    exports: {
+      '.': { types: './lib/types/index.d.ts' },
+      './tools': { types: './lib/types/tools.d.ts' },
+      './types': { types: './lib/types/types.d.ts' },
+    },
+  }))
+  writeFileSync(join(packageRoot, 'src/index.ts'), [
+    "import { Service } from '@deepseek-ai/cordis'",
+    'export class SharedService extends Service {}',
+    "declare module '@deepseek-ai/cordis' { interface Context { shared: SharedService } }",
+    '',
+  ].join('\n'))
+  writeFileSync(join(packageRoot, 'src/tools.ts'), [
+    '/** @typert object */',
+    'export class SharedTool {}',
+    '',
+  ].join('\n'))
+  writeFileSync(join(packageRoot, 'src/types.ts'), [
+    '/** @typert schema */',
+    'export interface SharedRecord { readonly amount: string }',
+    '',
+  ].join('\n'))
+  for (const face of ['host', 'client'] as const) {
+    writeFileSync(join(packageRoot, `tsconfig.${face}.json`), JSON.stringify({
+      extends: '../../tsconfig.base.json',
+      compilerOptions: { rootDir: 'src', outDir: 'lib/types' },
+      files: face === 'host'
+        ? ['src/index.ts', 'src/tools.ts', 'src/types.ts']
+        : ['src/types.ts'],
+    }))
+    const aggregatePath = join(root, `tsconfig.${face}.json`)
+    const aggregate = JSON.parse(readFileSync(aggregatePath, 'utf8')) as {
+      references: { path: string }[]
+    }
+    aggregate.references.push({ path: `./packages/shared/tsconfig.${face}.json` })
+    writeFileSync(aggregatePath, JSON.stringify(aggregate))
+  }
+  writeFileSync(join(packageRoot, 'tsconfig.json'), JSON.stringify({
+    files: [],
+    references: [{ path: './tsconfig.host.json' }, { path: './tsconfig.client.json' }],
+  }))
 }
 
 function configureDualRuntimeClient(root: string, splitProjects: boolean): void {
