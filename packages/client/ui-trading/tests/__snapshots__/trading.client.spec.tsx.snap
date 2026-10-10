@@ -1,0 +1,10 @@
+// Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
+
+exports[`首次挂载保留聊天，侧栏可进入中文欢迎页 1`] = `
+{
+  "action": "查看行情",
+  "guidance": "点击侧栏底部“查看行情”，在右侧浏览器查看合约分类、涨幅榜和跌幅榜，同时保留智能体对话。",
+  "introduction": "使用 DSH 的智能体对话与团队，在独立行情页面查看市场。",
+  "title": "交易工作台",
+}
+`;

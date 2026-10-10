@@ -1,0 +1,87 @@
+// Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
+
+exports[`指标选择与设置 > 保留完整目录和不可用原因，通过搜索、分类、收藏添加真实指标 1`] = `
+"<div class="indicator-catalog-row" data-catalog-row="supertrend">
+        <button type="button" data-favorite="supertrend" aria-pressed="false" aria-label="收藏 超级趋势" class="indicator-star">☆</button>
+        <div><strong>超级趋势</strong></div>
+        <button type="button" data-add="supertrend">添加</button></div><div class="indicator-catalog-row" data-catalog-row="pivot-supertrend">
+        <button type="button" data-favorite="pivot-supertrend" aria-pressed="false" aria-label="收藏 枢轴超级趋势" class="indicator-star">☆</button>
+        <div><strong>枢轴超级趋势</strong><small>本地已确认枢轴与ATR趋势版本；枢轴右侧确认后才进入中心递推，不回写此前信号。</small></div>
+        <button type="button" data-add="pivot-supertrend">添加</button></div><div class="indicator-catalog-row" data-catalog-row="mtf-supertrend">
+        <button type="button" data-favorite="mtf-supertrend" aria-pressed="false" aria-label="收藏 多周期超级趋势" class="indicator-star">☆</button>
+        <div><strong>多周期超级趋势</strong></div>
+        <button type="button" data-add="mtf-supertrend">添加</button></div>"
+`;
+
+exports[`指标选择与设置 > 十字线按真实时间显示数值、暂定、方向、锚点和不足状态 1`] = `
+"<div class="indicator-toolbar"><button type="button" data-action="catalog">指标</button><button type="button" data-action="settings">图表设置</button>
+      <span class="indicator-storage" role="status"></span></div>
+      <div class="indicator-dialog-backdrop"><section class="indicator-dialog indicator-catalog" role="dialog" aria-modal="true" aria-label="指标">
+      <header><h2>指标</h2><button type="button" data-action="close">关闭</button></header>
+      <label class="indicator-search">搜索指标<input type="search" data-search="" value="" autocomplete="off"></label>
+      <nav class="indicator-tabs" aria-label="指标分类"><button type="button" data-category="added" aria-pressed="true">已添加指标</button><button type="button" data-category="favorites" aria-pressed="false">收藏</button><button type="button" data-category="all" aria-pressed="false">全部</button><button type="button" data-category="featured" aria-pressed="false">特色指标</button><button type="button" data-category="classic" aria-pressed="false">经典指标</button></nav>
+      <div class="indicator-catalog-list"><div class="indicator-added" aria-label="已添加指标"><div class="indicator-row" data-indicator-row="volume">
+      <button type="button" data-settings="volume" class="indicator-name">成交量</button>
+      <span class="indicator-parameters"></span>
+      <span class="indicator-values" data-values="volume">预热中 · 计算所需K线不足，结果暂时留白。</span>
+      <span class="indicator-row-actions"><button type="button" data-hide="volume">隐藏</button>
+      <button type="button" data-up="volume" disabled="">上移</button><button type="button" data-down="volume">下移</button><button type="button" data-remove="volume">移除</button></span></div><div class="indicator-row" data-indicator-row="boll">
+      <button type="button" data-settings="boll" class="indicator-name">BOLL</button>
+      <span class="indicator-parameters">20 / 2</span>
+      <span class="indicator-values" data-values="boll">读取中 · 正在补载指标所需的真实来源K线。</span>
+      <span class="indicator-row-actions"><button type="button" data-hide="boll">隐藏</button>
+      <button type="button" data-remove="boll">移除</button></span></div><div class="indicator-row" data-indicator-row="macd">
+      <button type="button" data-settings="macd" class="indicator-name">MACD</button>
+      <span class="indicator-parameters">12 / 26 / 9</span>
+      <span class="indicator-values" data-values="macd">DIF 2.5 USDT · 暂定</span>
+      <span class="indicator-row-actions"><button type="button" data-hide="macd">隐藏</button>
+      <button type="button" data-up="macd">上移</button><button type="button" data-down="macd">下移</button><button type="button" data-remove="macd">移除</button></span></div><div class="indicator-row" data-indicator-row="kdj">
+      <button type="button" data-settings="kdj" class="indicator-name">KDJ</button>
+      <span class="indicator-parameters">9 / 3 / 3</span>
+      <span class="indicator-values" data-values="kdj">不可用 · 当前K线周期不适用，请切换周期。</span>
+      <span class="indicator-row-actions"><button type="button" data-hide="kdj">隐藏</button>
+      <button type="button" data-up="kdj">上移</button><button type="button" data-down="kdj">下移</button><button type="button" data-remove="kdj">移除</button></span></div><div class="indicator-row" data-indicator-row="supertrend">
+      <button type="button" data-settings="supertrend" class="indicator-name">超级趋势</button>
+      <span class="indicator-parameters">10 / 3</span>
+      <span class="indicator-values" data-values="supertrend">空头 · 暂定</span>
+      <span class="indicator-row-actions"><button type="button" data-hide="supertrend">隐藏</button>
+      <button type="button" data-remove="supertrend">移除</button></span></div><div class="indicator-row" data-indicator-row="obv">
+      <button type="button" data-settings="obv" class="indicator-name">OBV</button>
+      <span class="indicator-parameters"></span>
+      <span class="indicator-values" data-values="obv">读取失败 · 指标来源读取失败，可重试或调整设置。 · 锚点 1970/1/1 00:00:01</span>
+      <span class="indicator-row-actions"><button type="button" data-hide="obv">隐藏</button>
+      <button type="button" data-up="obv">上移</button><button type="button" data-down="obv" disabled="">下移</button><button type="button" data-remove="obv">移除</button></span></div></div></div></section></div>"
+`;
+
+exports[`指标选择与设置 > 未启用指标时显示空状态和目录空搜索状态，卸载后停止处理事件 1`] = `
+"<div class="indicator-toolbar"><button type="button" data-action="catalog">指标</button><button type="button" data-action="settings">图表设置</button>
+      <span class="indicator-storage" role="status"></span></div>
+      <div class="indicator-dialog-backdrop"><section class="indicator-dialog indicator-settings" role="dialog" aria-modal="true" aria-label="图表设置">
+      <header><h2>图表设置</h2><button type="button" data-action="cancel">关闭</button></header><div class="indicator-settings-body">
+      <nav class="indicator-settings-nav" aria-label="设置项目"><button type="button" data-select="chart" aria-current="true">主图</button>
+      <span>已添加指标</span></nav>
+      <div class="indicator-settings-fields"><h3>主图</h3><fieldset><legend>主图</legend><label class="indicator-field"><span>显示时区</span><select data-chart="timezone">
+      <option value="utc">UTC</option><option value="local" selected="">本地时间</option></select></label>
+      <label class="indicator-field"><span>背景颜色</span><input type="color" data-chart="background" value="#ffffff"></label><label class="indicator-field"><span>网格颜色</span><input type="color" data-chart="gridColor" value="#f0f2f6"></label><label class="indicator-field"><span>上涨颜色</span><input type="color" data-chart="upColor" value="#109e7c"></label><label class="indicator-field"><span>下跌颜色</span><input type="color" data-chart="downColor" value="#e84d64"></label><label class="indicator-field"><span>十字线颜色</span><input type="color" data-chart="crosshairColor" value="#8a96a6"></label><label class="indicator-field"><span>轴标签颜色</span><input type="color" data-chart="axisTextColor" value="#667085"></label>
+      <label class="indicator-field"><span>显示垂直网格</span><input type="checkbox" data-chart="showVerticalGrid" checked=""></label><label class="indicator-field"><span>显示水平网格</span><input type="checkbox" data-chart="showHorizontalGrid" checked=""></label></fieldset></div></div>
+      <p class="indicator-validation" role="alert"></p><footer>
+      <button type="button" data-action="reset">重置当前项</button><button type="button" data-action="cancel">取消</button><button type="button" data-action="save" class="indicator-save">保存</button></footer></section></div>"
+`;
+
+exports[`指标选择与设置 > 设置草稿取消不修改生效偏好，保存验证范围与快慢周期 1`] = `
+"
+      <header><h2>图表设置</h2><button type="button" data-action="cancel">关闭</button></header><div class="indicator-settings-body">
+      <nav class="indicator-settings-nav" aria-label="设置项目"><button type="button" data-select="chart" aria-current="false">主图</button>
+      <span>已添加指标</span><button type="button" data-select="volume" aria-current="false">成交量</button><button type="button" data-select="boll" aria-current="false">BOLL</button><button type="button" data-select="macd" aria-current="true">MACD</button><button type="button" data-select="kdj" aria-current="false">KDJ</button></nav>
+      <div class="indicator-settings-fields"><h3>MACD</h3><fieldset><legend>计算参数</legend><label class="indicator-field"><span>短周期</span><input type="number" data-parameter="fast" value="30" min="1" max="200" step="1"></label><label class="indicator-field"><span>长周期</span><input type="number" data-parameter="slow" value="26" min="1" max="200" step="1"></label><label class="indicator-field"><span>信号周期</span><input type="number" data-parameter="signal" value="9" min="1" max="200" step="1"></label></fieldset>
+      <fieldset><legend>颜色</legend><label class="indicator-field"><span>DIF</span><input type="color" data-color="0" value="#2962ff"></label><label class="indicator-field"><span>DEA</span><input type="color" data-color="1" value="#e6a23c"></label><label class="indicator-field"><span>正柱</span><input type="color" data-color="2" value="#109e7c"></label><label class="indicator-field"><span>负柱</span><input type="color" data-color="3" value="#e84d64"></label>
+      <label class="indicator-field"><span>线宽</span><select data-line-width=""><option value="1">1</option><option value="2" selected="">2</option><option value="3">3</option><option value="4">4</option></select></label></fieldset></div></div>
+      <p class="indicator-validation" role="alert">参数或样式无效，请检查范围和周期关系。</p><footer>
+      <button type="button" data-action="reset">重置当前项</button><button type="button" data-action="cancel">取消</button><button type="button" data-action="save" class="indicator-save">保存</button></footer>"
+`;
+
+exports[`指标选择与设置 > 顶栏默认仅显示两个入口，已添加列表按需打开并使用缓存结果和搜索 1`] = `
+"<div class="indicator-toolbar"><button type="button" data-action="catalog">指标</button><button type="button" data-action="settings">图表设置</button>
+      <span class="indicator-storage" role="status"></span></div>
+      "
+`;

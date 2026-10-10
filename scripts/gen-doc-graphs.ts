@@ -800,6 +800,22 @@ const SERVICE_ROLES: ServiceRole[] = [
     note: 'Plain node:http carrier: named-route registry, index transform taps, and the static dist fallback; web-transport plugins register their own routes.',
   },
   {
+    key: 'tradingMarket',
+    pkg: 'host-market-binance',
+    title: '公开合约行情缓存',
+    mode: 'core',
+    consumers: ['host-market-web', 'host-paper-trading'],
+    note: '读取币安公开合约与滚动 24 小时报价，统一缓存、来源状态和失败恢复；独立网页消费同一快照。',
+  },
+  {
+    key: 'paperTrading',
+    pkg: 'host-paper-trading',
+    title: '共享模拟交易账本',
+    mode: 'core',
+    consumers: ['host-market-web'],
+    note: '精确模拟记账、幂等命令和SQLite持久化，原生智能体工具与人用页面共享同一账户。',
+  },
+  {
     key: 'clientModules',
     pkg: 'client-modules',
     title: 'Client plugin graph host',

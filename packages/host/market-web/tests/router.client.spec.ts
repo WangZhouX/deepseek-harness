@@ -1,0 +1,182 @@
+// @vitest-environment jsdom
+/** 应用真实路由管理页面所有权，图表页面作为独立拥有者边界。 */
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { mountMarketApplication } from '../src/web/router.ts'
+import { paperUrl, paperViews } from '../src/web/paper-navigation.ts'
+
+const owners = vi.hoisted(() => ({
+  list: vi.fn(), detail: vi.fn(), paper: vi.fn(), closeList: vi.fn(), closeDetail: vi.fn(), closePaper: vi.fn(),
+}))
+const config = { maxCandles: 10000, warmupCandles: 1000, maxRegions: 80 }
+vi.mock('../src/web/page.ts', () => ({ mountMarketPage: owners.list }))
+vi.mock('../src/web/detail.ts', () => ({ mountContractDetail: owners.detail }))
+vi.mock('../src/web/paper-page.ts', () => ({ mountPaperPage: owners.paper }))
+let dispose: (() => void) | undefined
+beforeEach(() => {
+  vi.clearAllMocks()
+  owners.list.mockReturnValue(owners.closeList)
+  owners.detail.mockReturnValue(owners.closeDetail)
+  owners.paper.mockReturnValue(owners.closePaper)
+  history.replaceState(null, '', '/')
+  document.body.innerHTML = '<div id="app"></div>'
+})
+afterEach(() => { dispose?.(); dispose = undefined; history.replaceState(null, '', '/'); document.body.innerHTML = '' })
+function root(): HTMLElement { return document.querySelector<HTMLElement>('#app')! }
+function navigate(hash: string): void {
+  history.pushState(null, '', hash)
+  window.dispatchEvent(new HashChangeEvent('hashchange'))
+}
+
+describe('行情应用路由', () => {
+  it.each(paperViews)('直接进入八个模拟栏目时使用同一页面拥有者：%s', async (view) => {
+    history.replaceState(null, '', paperUrl(view))
+    dispose = mountMarketApplication(root(), 5000, config)
+    await vi.dynamicImportSettled()
+    expect(owners.paper).toHaveBeenCalledExactlyOnceWith(root(), view, 5000)
+    expect(owners.list).not.toHaveBeenCalled()
+    expect(owners.detail).not.toHaveBeenCalled()
+  })
+  it('浏览器后退和前进恢复模拟交易栏目地址与拥有者', async () => {
+    history.replaceState(null, '', '#/paper/overview')
+    dispose = mountMarketApplication(root(), 5000, config)
+    await vi.dynamicImportSettled()
+    navigate('#/paper/orders')
+    await vi.dynamicImportSettled()
+    const back = new Promise<void>((resolve) => { window.addEventListener('hashchange', () => { resolve() }, { once: true }) })
+    history.back()
+    await back
+    await vi.dynamicImportSettled()
+    expect(location.hash).toBe('#/paper/overview')
+    expect(owners.paper).toHaveBeenLastCalledWith(root(), 'overview', 5000)
+    const forward = new Promise<void>((resolve) => { window.addEventListener('hashchange', () => { resolve() }, { once: true }) })
+    history.forward()
+    await forward
+    await vi.dynamicImportSettled()
+    expect(location.hash).toBe('#/paper/orders')
+    expect(owners.paper).toHaveBeenLastCalledWith(root(), 'orders', 5000)
+    expect(owners.closePaper).toHaveBeenCalledTimes(3)
+  })
+  it('直接打开和刷新模拟栏目时不挂载行情列表，栏目切换释放旧页', async () => {
+    history.replaceState(null, '', '#/paper/positions')
+    dispose = mountMarketApplication(root(), 5000, config)
+    expect(owners.list).not.toHaveBeenCalled()
+    await vi.dynamicImportSettled()
+    expect(owners.paper).toHaveBeenCalledExactlyOnceWith(root(), 'positions', 5000)
+    navigate('#/paper/orders')
+    expect(owners.closePaper).toHaveBeenCalledOnce()
+    await vi.dynamicImportSettled()
+    expect(owners.paper).toHaveBeenLastCalledWith(root(), 'orders', 5000)
+    expect(location.hash).toBe('#/paper/orders')
+    navigate('#/paper/orders?from=positions')
+    await vi.dynamicImportSettled()
+    expect(owners.paper).toHaveBeenCalledTimes(2)
+    dispose()
+    dispose = mountMarketApplication(root(), 5000, config)
+    await vi.dynamicImportSettled()
+    expect(owners.paper).toHaveBeenCalledTimes(3)
+    expect(owners.paper).toHaveBeenLastCalledWith(root(), 'orders', 5000)
+    navigate('#/gainers')
+    expect(owners.closePaper).toHaveBeenCalledTimes(3)
+    expect(owners.list).toHaveBeenCalledExactlyOnceWith(root(), 5000)
+  })
+  it('模拟交易根地址进入账户总览，返回列表时释放模拟页面', async () => {
+    history.replaceState(null, '', '#/paper/')
+    dispose = mountMarketApplication(root(), 5000, config)
+    await vi.dynamicImportSettled()
+    expect(owners.paper).toHaveBeenCalledExactlyOnceWith(root(), 'overview', 5000)
+    navigate('#/paper')
+    expect(owners.paper).toHaveBeenCalledOnce()
+    navigate('#/contracts')
+    expect(owners.closePaper).toHaveBeenCalledOnce()
+    expect(owners.list).toHaveBeenCalledOnce()
+  })
+  it('详情与模拟页面延迟加载时只挂载最终栏目，卸载后不再挂载', async () => {
+    history.replaceState(null, '', '#/contract/usdm/BTCUSDT')
+    dispose = mountMarketApplication(root(), 5000, config)
+    navigate('#/paper/risk')
+    await vi.dynamicImportSettled()
+    expect(owners.detail).not.toHaveBeenCalled()
+    expect(owners.paper).toHaveBeenCalledExactlyOnceWith(root(), 'risk', 5000)
+    navigate('#/paper/settings')
+    navigate('#/contract/usdm/ETHUSDT')
+    await vi.dynamicImportSettled()
+    expect(owners.paper).toHaveBeenCalledOnce()
+    expect(owners.detail).toHaveBeenCalledOnce()
+    navigate('#/paper/ledger')
+    dispose()
+    dispose = undefined
+    await vi.dynamicImportSettled()
+    expect(owners.closeDetail).toHaveBeenCalledOnce()
+    expect(owners.paper).toHaveBeenCalledOnce()
+    navigate('#/paper/trades')
+    expect(owners.paper).toHaveBeenCalledOnce()
+  })
+
+  it('同一个列表仅由列表拥有者处理筛选变化，详情切换释放旧页并传入完整身份', async () => {
+    dispose = mountMarketApplication(root(), 5000, config)
+    expect(owners.list).toHaveBeenCalledExactlyOnceWith(root(), 5000)
+    navigate('#/contracts?page=2')
+    expect(owners.list).toHaveBeenCalledTimes(1)
+    navigate('#/contract/coinm/BTCUSD_PERP?interval=4h&return=' + encodeURIComponent('#/contracts?page=2'))
+    expect(owners.closeList).toHaveBeenCalledOnce()
+    expect(root().getAttribute('aria-busy')).toBe('true')
+    await vi.dynamicImportSettled()
+    expect(owners.detail).toHaveBeenCalledExactlyOnceWith(root(), {
+      product: 'coinm', symbol: 'BTCUSD_PERP', interval: '4h', returnTo: '#/contracts?page=2',
+    }, 5000, config)
+    navigate('#/contract/coinm/BTCUSD_PERP?interval=1d')
+    await vi.dynamicImportSettled()
+    expect(owners.closeDetail).toHaveBeenCalledOnce()
+    expect(owners.detail).toHaveBeenCalledTimes(2)
+    navigate('#/contracts?page=2')
+    expect(owners.closeDetail).toHaveBeenCalledTimes(2)
+    expect(owners.list).toHaveBeenCalledTimes(2)
+    dispose()
+    dispose = undefined
+    expect(owners.closeList).toHaveBeenCalledTimes(2)
+    navigate('#/gainers')
+    expect(owners.list).toHaveBeenCalledTimes(2)
+  })
+  it('详情代码未加载完成就离开或卸载，不再挂载迟到的详情', async () => {
+    history.replaceState(null, '', '#/contract/usdm/BTCUSDT')
+    dispose = mountMarketApplication(root(), 5000, config)
+    navigate('#/contracts')
+    await vi.dynamicImportSettled()
+    expect(owners.detail).not.toHaveBeenCalled()
+    navigate('#/contract/usdm/ETHUSDT')
+    dispose()
+    dispose = undefined
+    await vi.dynamicImportSettled()
+    expect(owners.detail).not.toHaveBeenCalled()
+  })
+  it('模拟页面挂载失败时保留返回入口，迟到错误不能覆盖新页面', async () => {
+    owners.paper.mockImplementationOnce(() => { throw new Error('模拟页面加载失败') })
+    history.replaceState(null, '', '#/paper/overview')
+    dispose = mountMarketApplication(root(), 5000, config)
+    await vi.dynamicImportSettled()
+    expect(root().textContent).toContain('模拟交易页面暂时无法打开')
+    expect(root().querySelector('a')?.getAttribute('href')).toBe('#/contracts')
+    expect(root().getAttribute('aria-busy')).toBe('false')
+    owners.paper.mockImplementationOnce(() => { navigate('#/contracts'); throw new Error('过期模拟页面失败') })
+    navigate('#/paper/trades')
+    await vi.dynamicImportSettled()
+    expect(owners.list).toHaveBeenCalledOnce()
+    expect(root().textContent).not.toContain('模拟交易页面暂时无法打开')
+  })
+  it('详情挂载失败时显示可返回列表的错误；旧路由错误不覆盖新页面', async () => {
+    owners.detail.mockImplementationOnce(() => { throw new Error('图表加载失败') })
+    history.replaceState(null, '', '#/contract/usdm/BTCUSDT')
+    dispose = mountMarketApplication(root(), 5000, config)
+    await vi.dynamicImportSettled()
+    expect(root().textContent).toContain('尚无可用行情')
+    expect(root().querySelector('a')?.getAttribute('href')).toBe('#/contracts')
+    expect(root().getAttribute('aria-busy')).toBe('false')
+    owners.detail.mockImplementationOnce(() => { navigate('#/contracts'); throw new Error('过期挂载失败') })
+    navigate('#/contract/usdm/ETHUSDT')
+    await vi.dynamicImportSettled()
+    expect(owners.list).toHaveBeenCalledOnce()
+  })
+  it('没有浏览器窗口的离线文档不能启动路由', () => {
+    expect(() => mountMarketApplication(document.implementation.createHTMLDocument().body, 5000, config)).toThrow('缺少浏览器窗口')
+  })
+})

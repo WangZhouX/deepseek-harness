@@ -8,6 +8,7 @@
 import { existsSync, globSync, readFileSync } from 'node:fs'
 import { relative, resolve, sep } from 'node:path'
 import { markdownHeadingLines, markdownProseLines, type MarkdownProseLine } from './markdown.ts'
+import { CHINESE_PROJECT_READMES, projectReadmeLanguage, shortModelExperienceSentencePattern } from './project-readme-language.ts'
 
 const root = resolve(import.meta.dirname, '..')
 const HEADING = '## Model Experience'
@@ -45,6 +46,7 @@ const NO_MODEL_EXPERIENCE_SECTION: Readonly<Record<string, string>> = {
  * blocks. A package moves on or off this list with its context behavior.
  */
 const SENTENCE_MODEL_EXPERIENCE: Readonly<Record<string, SentenceContract>> = {
+  'apps/trading-web': { kind: 'none', reason: '应用组合仅挂载交易界面插件，不构造模型输入、工具或会话事件。' },
   'packages/client/product-analytics': { kind: 'none', reason: 'Desktop analytics observes selected interactions without contributing model context or Session events.' },
   'packages/experimental/speech-to-text': { kind: 'none', reason: 'Routes transient recognition without adding model requests or Session events.' },
   'packages/experimental/api-speech-to-text': { kind: 'none', reason: 'Transports audio and preparation state; ordinary user submission owns model-visible text.' },
@@ -120,6 +122,7 @@ const SENTENCE_MODEL_EXPERIENCE: Readonly<Record<string, SentenceContract>> = {
   'packages/client/ui-sidebar-right': { kind: 'none', reason: 'Browser-side UI plugin layer; registers nothing model-facing.' },
   'packages/client/ui-sidebar': { kind: 'none', reason: 'Browser-side UI plugin layer; registers nothing model-facing.' },
   'packages/client/ui-brand-official': { kind: 'none', reason: 'Browser-side presentation occupants; registers nothing model-facing.' },
+  'packages/client/ui-trading': { kind: 'none', reason: '交易欢迎页仅注册浏览器面板与导航，不构造模型输入、工具或会话事件。' },
   'packages/client/ui-conversation': { kind: 'none', reason: 'Browser-side UI plugin layer; registers nothing model-facing.' },
   'packages/client/ui-approval': { kind: 'none', reason: 'Browser-side approval presentation; registers nothing model-facing.' },
   'packages/client/ui-chat': { kind: 'none', reason: 'Browser-side Chat presentation; registers nothing model-facing.' },
@@ -169,6 +172,8 @@ const SENTENCE_MODEL_EXPERIENCE: Readonly<Record<string, SentenceContract>> = {
   'packages/host/webserver': { kind: 'none', reason: 'The HTTP carrier bridges browser and API handler and registers nothing model-facing.' },
   'packages/webhook/webhook-github': { kind: 'indirect', reason: 'The adapter delegates model-visible text to matching rules and dsh-webhook.' },
   'packages/host/frontend-static': { kind: 'none', reason: 'The SPA dist server answers browser asset requests and registers nothing model-facing.' },
+  'packages/host/market-binance': { kind: 'none', reason: '行情服务只读取公开数据，不注册模型工具或构造会话输入。' },
+  'packages/host/market-web': { kind: 'none', reason: '独立行情网页只向人展示数据，不向模型发送页面或会话内容。' },
   'packages/host/plugin-inventory': { kind: 'none', reason: 'Host-side read-only Loader projection; registers nothing model-facing.' },
   'packages/host/open-in-app': { kind: 'none', reason: 'Host routes opening desktop applications for a human; registers nothing model-facing.' },
   'packages/client/ui-open-in-app': { kind: 'none', reason: 'Browser-side split button opening the workspace directory for a human; registers nothing model-facing.' },
@@ -292,9 +297,9 @@ function validateNestedVerbatim(raw: readonly string[], fragments: Set<string>):
   return { blocks }
 }
 
-/** GitHub-style fragment for the simple ASCII nested titles allowed by these rules. */
+/** 保留中英文标题的GitHub片段，避免中文模型章节被误判为空。 */
 function headingFragment(title: string): string {
-  return title.toLowerCase().replaceAll('`', '').replaceAll(/[^a-z0-9 _-]/g, '').trim().replaceAll(/\s+/g, '-')
+  return title.toLowerCase().replaceAll('`', '').replaceAll(/[^\p{L}\p{N} _-]/gu, '').trim().replaceAll(/\s+/g, '-')
 }
 
 /** A direct stable system-prompt contribution, as named by the README rules. */
@@ -315,7 +320,10 @@ for (const line of readFileSync(resolve(root, 'docs/tool-catalog.md'), 'utf8').s
 }
 
 const failures: Failure[] = []
-const packageJsons = globSync('packages/*/*/package.json', { cwd: root }).map(path => path.split(sep).join('/')).sort()
+const packageJsons = [...new Set(globSync([
+  'packages/*/*/package.json',
+  ...CHINESE_PROJECT_READMES.map(file => file.replace(/README\.md$/u, 'package.json')),
+], { cwd: root }).map(path => path.split(sep).join('/')))].sort()
 const scannedPackages = new Set(packageJsons.map(path => path.slice(0, -'/package.json'.length)))
 let structuredCount = 0
 let modelContextEntryCount = 0
@@ -351,6 +359,12 @@ for (const [pkg, contract] of Object.entries(SENTENCE_MODEL_EXPERIENCE)) {
 for (const packageJson of packageJsons) {
   const pkg = packageJson.slice(0, -'/package.json'.length)
   const readme = packageJson.replace(/package\.json$/, 'README.md')
+  const chinese = projectReadmeLanguage(readme) === 'zh'
+  const fieldHeadings: readonly string[] = chinese
+    ? ['#### 模型可见内容', '#### 令牌影响', '#### KV 缓存影响'] : FIELD_HEADINGS
+  const readmeHeading = chinese ? '## 模型体验' : HEADING
+  const limitationsHeading = chinese ? '## 已知限制和后续工作' : LIMITATIONS_HEADING
+  const kvCacheHeadingText = chinese ? '#### KV 缓存影响' : KV_CACHE_EFFECT_HEADING
   const abs = resolve(root, readme)
   if (!existsSync(abs)) {
     failures.push({ path: readme, message: 'missing package README' })
@@ -362,9 +376,11 @@ for (const packageJson of packageJsons) {
   const lines = markdownProseLines(text)
   const headings = markdownHeadingLines(text)
   const h2Headings = headings.filter(heading => heading.depth === 2)
-  const modelExperienceHeadings = headings.filter(heading => heading.text
-    .trim().replaceAll(/\s+/g, ' ').toLowerCase() === 'model experience')
-  const modelHeadings = modelExperienceHeadings.filter(heading => heading.depth === 2 && heading.raw === HEADING)
+  const modelExperienceHeadings = headings.filter((heading) => {
+    const normalized = heading.text.trim().replaceAll(/\s+/g, ' ').toLowerCase()
+    return normalized === 'model experience' || (chinese && normalized === '模型体验')
+  })
+  const modelHeadings = modelExperienceHeadings.filter(heading => heading.depth === 2 && heading.raw === readmeHeading)
   if (NO_MODEL_EXPERIENCE_SECTION[pkg] !== undefined) {
     if (modelExperienceHeadings.length !== 0) {
       for (const heading of modelExperienceHeadings) {
@@ -375,35 +391,43 @@ for (const packageJson of packageJsons) {
     }
     continue
   }
-  const nonCanonicalModelHeading = modelExperienceHeadings.find(heading => heading.depth !== 2 || heading.raw !== HEADING)
+  const nonCanonicalModelHeading = modelExperienceHeadings.find(heading => heading.depth !== 2 || heading.raw !== readmeHeading)
   if (nonCanonicalModelHeading !== undefined) {
-    failures.push({ path: readme, message: `line ${nonCanonicalModelHeading.index}: non-canonical Model Experience heading ${JSON.stringify(nonCanonicalModelHeading.raw)}; use exactly ${JSON.stringify(HEADING)}` })
+    failures.push({ path: readme, message: chinese
+      ? `第 ${nonCanonicalModelHeading.index} 行：模型体验标题不规范，请使用 ${JSON.stringify(readmeHeading)}`
+      : `line ${nonCanonicalModelHeading.index}: non-canonical Model Experience heading ${JSON.stringify(nonCanonicalModelHeading.raw)}; use exactly ${JSON.stringify(readmeHeading)}` })
     continue
   }
   const modelHeading = modelHeadings.at(0)
   if (modelHeading === undefined) {
     failures.push({
       path: readme,
-      message: `missing ${HEADING}`,
+      message: chinese ? `缺少 ${readmeHeading}` : `missing ${readmeHeading}`,
     })
     continue
   }
   if (modelHeadings.length !== 1) {
-    failures.push({ path: readme, message: `contains ${modelHeadings.length} copies of ${HEADING}` })
+    failures.push({ path: readme, message: chinese
+      ? `存在 ${String(modelHeadings.length)} 个 ${readmeHeading} 章节，请仅保留一个`
+      : `contains ${modelHeadings.length} copies of ${readmeHeading}` })
     continue
   }
   const modelH2Index = h2Headings.indexOf(modelHeading)
-  const limitationsH2Index = h2Headings.findIndex(heading => heading.depth === 2 && heading.raw === LIMITATIONS_HEADING)
+  const limitationsH2Index = h2Headings.findIndex(heading => heading.depth === 2 && heading.raw === limitationsHeading)
   if (limitationsH2Index >= 0) {
     if (modelH2Index !== h2Headings.length - 2 || limitationsH2Index !== h2Headings.length - 1) {
       failures.push({
         path: readme,
-        message: `${HEADING} and ${LIMITATIONS_HEADING} must be the final two H2 sections, in that order`,
+        message: chinese
+          ? `${readmeHeading} 与 ${limitationsHeading} 必须依次为最后两个二级章节`
+          : `${readmeHeading} and ${limitationsHeading} must be the final two H2 sections, in that order`,
       })
       continue
     }
   } else if (modelH2Index !== h2Headings.length - 1) {
-    failures.push({ path: readme, message: `${HEADING} must be the final H2 when ${LIMITATIONS_HEADING} is absent` })
+    failures.push({ path: readme, message: chinese
+      ? `没有 ${limitationsHeading} 时，${readmeHeading} 必须为最后一个二级章节`
+      : `${readmeHeading} must be the final H2 when ${limitationsHeading} is absent` })
     continue
   }
 
@@ -417,28 +441,34 @@ for (const packageJson of packageJsons) {
   const content = section.filter(line => line.raw.trim().length > 0)
   const sentenceContract = SENTENCE_MODEL_EXPERIENCE[pkg]
   if (sentenceContract !== undefined) {
-    const pattern = sentenceContract.kind === 'none' ? /^None, as .+\.$/ : /^Indirectly, through .+\.$/
+    const pattern = shortModelExperienceSentencePattern(readme, sentenceContract.kind)
     const rawContent = rawSection.filter(line => line.trim().length > 0)
     const sentence = content[0]
     const kvCacheHeading = content[1]
     const kvCacheEffect = content[2]
     if (content.length !== 3 || rawContent.length !== 3 || !pattern.test(sentence?.raw ?? '')) {
       const prefix = sentenceContract.kind === 'none' ? 'None, as ' : 'Indirectly, through '
-      failures.push({ path: readme, message: `must contain exactly one sentence beginning ${JSON.stringify(prefix)} and ending with a period, followed by ${KV_CACHE_EFFECT_HEADING} and one non-empty paragraph` })
+      failures.push({ path: readme, message: chinese
+        ? `必须包含一句以${sentenceContract.kind === 'none' ? '“无，因为”' : '“间接影响，通过”'}开头并以“。”结束的说明，其后为 ${kvCacheHeadingText} 与一个非空段落`
+        : `must contain exactly one sentence beginning ${JSON.stringify(prefix)} and ending with a period, followed by ${kvCacheHeadingText} and one non-empty paragraph` })
       continue
     }
-    if (kvCacheHeading?.raw !== KV_CACHE_EFFECT_HEADING
+    if (kvCacheHeading?.raw !== kvCacheHeadingText
       || kvCacheEffect === undefined
       || /^#{1,6} /.test(kvCacheEffect.raw)
       || kvCacheEffect.raw.trim().length === 0) {
-      failures.push({ path: readme, message: `line ${kvCacheHeading?.index ?? sentence?.index ?? modelHeading.index}: short Model Experience form requires exact ${KV_CACHE_EFFECT_HEADING} and one non-empty paragraph` })
+      failures.push({ path: readme, message: chinese
+        ? `第 ${kvCacheHeading?.index ?? sentence?.index ?? modelHeading.index} 行：短形式模型体验需要 ${kvCacheHeadingText} 与一个非空段落`
+        : `line ${kvCacheHeading?.index ?? sentence?.index ?? modelHeading.index}: short Model Experience form requires exact ${kvCacheHeadingText} and one non-empty paragraph` })
       continue
     }
     if (sentence === undefined
       || sentence.index !== modelHeading.index + 2
       || kvCacheHeading.index !== sentence.index + 2
       || kvCacheEffect.index !== kvCacheHeading.index + 2) {
-      failures.push({ path: readme, message: 'short Model Experience sentence, KV-cache H4, and paragraph require one blank line between each element' })
+      failures.push({ path: readme, message: chinese
+        ? '模型体验说明、KV 缓存四级标题与正文之间各需要一个空行'
+        : 'short Model Experience sentence, KV-cache H4, and paragraph require one blank line between each element' })
       continue
     }
     if (sentenceContract.kind === 'none') explainedNoneCount += 1
@@ -484,8 +514,8 @@ for (const packageJson of packageJsons) {
     const fieldStarts = entries
       .map((line, index) => ({ line, index }))
       .filter(entry => /^#### \S/.test(entry.line.raw))
-    if (fieldStarts.length !== FIELD_HEADINGS.length || fieldStarts[0]?.index !== 1) {
-      failures.push({ path: readme, message: `line ${heading.index}: model-context entry requires exactly three ordered H4 fields: ${FIELD_HEADINGS.join(', ')}` })
+    if (fieldStarts.length !== fieldHeadings.length || fieldStarts[0]?.index !== 1) {
+      failures.push({ path: readme, message: `line ${heading.index}: model-context entry requires exactly three ordered H4 fields: ${fieldHeadings.join(', ')}` })
       entryError = true
       break
     }
@@ -498,9 +528,9 @@ for (const packageJson of packageJsons) {
     }
     const parsedFields: ParsedField[] = []
     const verbatimFragments = new Set<string>()
-    for (let fieldIndex = 0; fieldIndex < FIELD_HEADINGS.length; fieldIndex += 1) {
+    for (let fieldIndex = 0; fieldIndex < fieldHeadings.length; fieldIndex += 1) {
       const fieldStart = fieldStarts[fieldIndex] as { line: Line; index: number }
-      const expectedHeading = FIELD_HEADINGS[fieldIndex] as string
+      const expectedHeading = fieldHeadings[fieldIndex] as string
       if (fieldStart.line.raw !== expectedHeading) {
         failures.push({ path: readme, message: `line ${fieldStart.line.index}: expected exact field heading ${JSON.stringify(expectedHeading)}, found ${JSON.stringify(fieldStart.line.raw)}` })
         entryError = true

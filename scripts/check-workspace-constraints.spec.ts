@@ -27,6 +27,33 @@ const experimental = {
   },
 } satisfies WorkspaceManifest
 
+describe('交易应用发布载荷', () => {
+  const rootManifest = JSON.parse(readFileSync(join(import.meta.dirname, '..', 'package.json'), 'utf8')) as { version: string }
+  const manifest = {
+    name: '@deepseek-ai/dsh-trading-web',
+    version: rootManifest.version,
+    type: 'module',
+    publishConfig: { access: 'public' },
+    repository: {
+      type: 'git',
+      url: 'git+https://github.com/deepseek-ai/deepseek-harness.git',
+      directory: 'apps/trading-web',
+    },
+    files: ['cordis.patch.yml'],
+  }
+
+  it('仅允许发布应用组合补丁', () => {
+    expect(checkWorkspaceManifest({ dir: 'apps/trading-web', manifest })).toEqual([])
+  })
+
+  it('拒绝额外文件或缺失补丁', () => {
+    for (const files of [[], ['cordis.patch.yml', 'development.env'], ['dist']]) {
+      expect(checkWorkspaceManifest({ dir: 'apps/trading-web', manifest: { ...manifest, files } }))
+        .toEqual([expect.stringContaining('package.json files must be ["cordis.patch.yml"]')])
+    }
+  })
+})
+
 describe('workspace dependency ranges', () => {
   const dependency = { dir: 'packages/core/runtime', manifest: { name: '@deepseek-ai/dsh-runtime' } }
   const cli = { dir: 'apps/cli', manifest: { name: '@deepseek-ai/dsh' } }
@@ -344,6 +371,11 @@ describe('package payload constraints', () => {
       'layers/web.patch.yml',
       'lib/types/**/*.d.ts',
     ])
+  })
+
+  it('只允许行情网页包发布独立浏览器资源', () => {
+    expect(expectedDshPackageFiles({ name: '@deepseek-ai/dsh-host-market-web' })).toContain('lib/frontend/**')
+    expect(expectedDshPackageFiles({ name: '@deepseek-ai/dsh-host-market-binance' })).not.toContain('lib/frontend/**')
   })
 
   it.each([

@@ -1,0 +1,83 @@
+- id: locale
+  config:
+    preference: zh
+
+- insert:
+    # 当前直接访问独立网页，DSH 内的可选入口暂不启用。
+    - id: ui-trading
+      name: '@deepseek-ai/dsh-client-ui-trading'
+      disabled: true
+      config:
+        marketUrl: !!js "process.env.DSH_MARKET_URL ?? ('http://127.0.0.1:' + (process.env.DSH_MARKET_PORT ?? '3092') + '/')"
+
+    - id: market-binance
+      name: '@deepseek-ai/dsh-host-market-binance'
+      inject: [webStartup]
+      config:
+        usdmBaseUrl: !!js process.env.DSH_MARKET_USDM_URL ?? 'https://fapi.binance.com'
+        coinmBaseUrl: !!js process.env.DSH_MARKET_COINM_URL ?? 'https://dapi.binance.com'
+        markets: [usdm, coinm]
+        timeoutMs: 10000
+        refreshIntervalMs: 30000
+        cacheTtlMs: 15000
+        candleCacheTtlMs: 3000
+        candleCacheMaxEntries: 64
+        spotBaseUrl: !!js process.env.DSH_MARKET_SPOT_URL ?? 'https://data-api.binance.vision'
+        optionsBaseUrl: !!js process.env.DSH_MARKET_OPTIONS_URL ?? 'https://eapi.binance.com'
+        analyticsCacheTtlMs: 3000
+        analyticsCacheMaxEntries: 64
+        bookSampleIntervalMs: 5000
+        bookSampleMaxEntries: 120
+        bookMarketMaxEntries: 16
+
+    - id: paper-trading
+      name: '@deepseek-ai/dsh-host-paper-trading'
+      inject: [webStartup]
+      config:
+        databasePath: !!js process.env.DSH_PAPER_DATABASE ?? '.dsh-home/paper-trading/account.sqlite'
+        updateIntervalMs: 5000
+        quoteMaxAgeMs: 15000
+        makerFeeRate: '0.0002'
+        takerFeeRate: '0.0005'
+        maxLeverage: 20
+        maxPositions: 20
+        maxOpenOrders: 50
+        snapshotHistoryLimit: 200
+        maxRecords: 100000
+
+    - id: paper-tools
+      name: '@deepseek-ai/dsh-host-paper-trading/tools'
+
+    # 人用网页与模拟接口共用HTTP服务，账本服务由整个智能体团队共享。
+    - id: market-http
+      name: cordis:group
+      group: true
+      inject: [webStartup]
+      isolate:
+        webServer: true
+      config:
+        - id: market-server
+          name: '@deepseek-ai/dsh-host-webserver'
+          config:
+            host: '127.0.0.1'
+            port: !!js Number(process.env.DSH_MARKET_PORT ?? 3092)
+
+        - id: market-web
+          name: '@deepseek-ai/dsh-host-market-web'
+          config:
+            title: 合约行情工作台
+            refreshIntervalMs: 5000
+            maxIndicatorCandles: 10000
+            indicatorWarmupCandles: 1000
+            maxIndicatorRegions: 80
+            maxMarketTrades: 100000
+            maxTradePages: 20
+            maxTradeWindowMs: 21600000
+            maxIndicatorCells: 4000
+
+        - id: paper-http
+          name: '@deepseek-ai/dsh-host-market-web/paper-http'
+          config:
+            allowedOrigin: !!js "'http://127.0.0.1:' + (process.env.DSH_MARKET_PORT ?? '3092')"
+            apiTokenPath: !!js process.env.DSH_PAPER_API_TOKEN_PATH ?? '.dsh-home/paper-trading/api-token'
+            requestTimeoutMs: 15000

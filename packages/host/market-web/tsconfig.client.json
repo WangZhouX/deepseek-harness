@@ -1,0 +1,96 @@
+{
+  "extends": "../../../tsconfig.base.client.json",
+  "compilerOptions": {
+    "rootDir": "src",
+    "outDir": "lib/types",
+    "tsBuildInfoFile": "lib/tsconfig.client.tsbuildinfo"
+  },
+  "files": [
+    "src/protocol.ts",
+    "src/web/index.ts",
+    "src/web/page.ts",
+    "src/web/view.ts",
+    "src/web/decode.ts",
+    "src/web/locale.ts",
+    "src/web/poller.ts",
+    "src/web/navigation.ts",
+    "src/web/site-header.ts",
+    "src/web/paper-navigation.ts",
+    "src/web/paper-page.ts",
+    "src/web/paper-types.ts",
+    "src/web/paper-session.ts",
+    "src/web/paper-ui.ts",
+    "src/web/paper-dialog.ts",
+    "src/web/paper-account.ts",
+    "src/web/paper-records.ts",
+    "src/web/paper-statistics.ts",
+    "src/web/locales/paper.ts",
+    "src/web/locales/paper-ui.ts",
+    "src/web/locales/paper-account.ts",
+    "src/web/locales/paper-records.ts",
+    "src/web/locales/paper-statistics.ts",
+    "src/web/detail-navigation.ts",
+    "src/web/router.ts",
+    "src/web/detail.ts",
+    "src/web/detail-data.ts",
+    "src/web/candle-chart.ts",
+    "src/web/runtime-config.ts",
+    "src/web/indicator-catalog.ts",
+    "src/web/indicator-preferences.ts",
+    "src/web/indicator-panel.ts",
+    "src/web/indicator-data.ts",
+    "src/web/indicator-session.ts",
+    "src/web/indicator-layers.ts",
+    "src/web/indicator-primitives.ts",
+    "src/web/locales/indicators.ts",
+    "src/indicators/types.ts",
+    "src/indicators/runtime-types.ts",
+    "src/indicators/classic.ts",
+    "src/indicators/trend.ts",
+    "src/indicators/anchored.ts",
+    "src/indicators/source-overlays.ts",
+    "src/indicators/engine.ts",
+    "src/indicators/formula-math.ts",
+    "src/indicators/metadata.ts",
+    "src/indicators/ichimoku-projection.ts",
+    "src/indicators/classic-smoothing.ts",
+    "src/indicators/classic-momentum.ts",
+    "src/indicators/classic-advanced.ts",
+    "src/indicators/classic-source.ts",
+    "src/web/indicator-parameters.ts",
+    "src/indicators/annotations.ts",
+    "src/indicators/featured-trend.ts",
+    "src/indicators/newfeatured-pivots.ts",
+    "src/indicators/newfeatured-structure.ts",
+    "src/indicators/featured-basic.ts",
+    "src/indicators/featured-flow.ts",
+    "src/indicators/featured-source.ts",
+    "src/web/free-data.ts",
+    "src/web/free-data-decode.ts",
+    "src/web/free-data-controller.ts",
+    "src/web/indicator-free-primitives.ts",
+    "src/indicators/free-trades.ts",
+    "src/indicators/free-reference.ts",
+    "src/indicators/free-book.ts",
+    "src/web/paper-data.ts",
+    "src/web/paper-decode.ts",
+    "src/web/locales/paper-data.ts"
+  ],
+  "references": [
+    {
+      "path": "../market-binance"
+    },
+    {
+      "path": "../../util/values"
+    },
+    {
+      "path": "../../util/brand"
+    },
+    {
+      "path": "../paper-trading/tsconfig.client.json"
+    },
+    {
+      "path": "../../util/crypto"
+    }
+  ]
+}

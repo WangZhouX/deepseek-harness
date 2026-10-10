@@ -201,6 +201,10 @@
     "mock:llm": "node --import tsx packages/test-support/llm-mock-server/src/bin.ts",
     "start:web": "node --import tsx/esm apps/cli/src/bin.ts web",
     "dev:web": "tsx scripts/dev-web.ts --poll",
+    "init:trading": "node --env-file=apps/trading-web/development.env --import tsx/esm apps/cli/src/bin.ts --profile trading-web --from-default-profile web --dump-config",
+    "link:trading": "node --env-file=apps/trading-web/development.env --import tsx/esm apps/cli/src/bin.ts plugin --profile trading-web add link:./apps/trading-web",
+    "start:trading": "node --env-file=apps/trading-web/development.env --import tsx/esm apps/cli/src/bin.ts --profile trading-web",
+    "watch:trading": "pnpm run dev:web --no-serve",
     "postinstall": "node scripts/install-lefthook.mjs"
   },
   "devDependencies": {

@@ -1,0 +1,16 @@
+{
+  "compilerOptions": {
+    "rootDir": "src",
+    "outDir": "lib/types",
+    "tsBuildInfoFile": "lib/tsconfig.client.tsbuildinfo"
+  },
+  "references": [
+    {
+      "path": "../../util/brand"
+    }
+  ],
+  "extends": "../../../tsconfig.base.client.json",
+  "files": [
+    "src/types.ts"
+  ]
+}

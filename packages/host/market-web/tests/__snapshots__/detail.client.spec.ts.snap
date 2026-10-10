@@ -1,0 +1,21 @@
+// Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
+
+exports[`基础合约K线详情 > 显示真实报价、OHLC和成交量，周期链接保留返回列表位置 1`] = `
+"
+    ← 返回行情列表
+      BTCUSDTUSDⓈ-M · 合约K线
+      1分5分15分30分1时4时1日
+      更多周期
+      更多周期3分2时6时8时12时3日1周1月
+      全屏
+    最新价115USDT
+      24h 涨跌+2.50%24h 最高130
+      24h 最低8024h 成交额 / 成交量22,000 USDT200 BTC
+    BTCUSDT · 5分公开数据 · 币安
+      开 100 · 高 120 · 低 90 · 收 115 · 成交量 10 BTC
+      
+    实时K线 · 最近更新 2023/11/15 06:13:20立即重试
+    加载更早K线
+      回到最新
+      图表：TradingView Lightweight Charts™ · Copyright (с) 2025 TradingView, Inc."
+`;

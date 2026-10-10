@@ -1,0 +1,64 @@
+// Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
+
+exports[`中文分页行情页面 > 首次读取分页接口，显示真实导航、来源、单位与九列行情 1`] = `
+{
+  "columns": [
+    "序号",
+    "合约 ↑",
+    "最新价 ↕",
+    "24h 涨跌 ↕",
+    "24h 最高",
+    "24h 最低",
+    "24h 成交额 / 成交量",
+    "保证金币",
+    "分类 / 标签",
+  ],
+  "heading": "合约列表",
+  "navigation": [
+    {
+      "current": "page",
+      "href": "#/contracts",
+      "title": "合约列表",
+    },
+    {
+      "current": null,
+      "href": "#/gainers",
+      "title": "涨幅榜",
+    },
+    {
+      "current": null,
+      "href": "#/losers",
+      "title": "跌幅榜",
+    },
+  ],
+  "notes": [
+    "成交量保留原始单位；COIN-M 的张数与币本位成交量分别展示，不跨币种汇总。",
+  ],
+  "row": "1BTCUSDTUSDⓈ-M · 永续 · PERPETUAL 65,000USDT +2.50% 66,00063,000 780,000 USDT12 BTC USDT 数字资产 · COINPoW<未知标签>",
+  "sources": [
+    "USDⓈ-M",
+    "COIN-M",
+  ],
+  "status": [
+    "正常",
+    "不可用",
+  ],
+  "topNavigation": [
+    {
+      "current": "page",
+      "href": "#/contracts",
+      "title": "数据",
+    },
+    {
+      "current": null,
+      "href": "#/gainers",
+      "title": "排行",
+    },
+    {
+      "current": null,
+      "href": "#/paper/overview",
+      "title": "模拟交易",
+    },
+  ],
+}
+`;

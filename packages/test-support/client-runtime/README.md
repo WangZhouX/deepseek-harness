@@ -13,6 +13,8 @@ English | [中文](README.zh.md)
 
 Linked bundles resolve dependencies from their real package directories; dependencies next to any bundle take precedence over packages inherited from ancestor directories.
 
+组合包插入自身的插件行时，读取器直接识别该组合包的清单，无需在其依赖目录内再次安装自身。
+
 ## Table of Contents
 
 - [Use this package](#use-this-package)

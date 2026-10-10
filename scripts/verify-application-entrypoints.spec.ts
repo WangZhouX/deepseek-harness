@@ -114,6 +114,21 @@ describe('application entrypoints', () => {
     ])
   })
 
+  it.each(['init:trading', 'link:trading', 'start:trading'])(
+    '交易脚本 %s 继续要求官方启动器', (name) => {
+      const root = fixture()
+      write(root, 'package.json', JSON.stringify({ scripts: { [name]: 'node packages/example/app/src/bin.ts' } }))
+      expect(applicationEntrypointViolations(root)).toEqual([
+        `package.json scripts.${name}: application launcher script must launch apps/cli/src/bin.ts`,
+        `package.json scripts.${name}: application launcher script must not launch a package entry directly`,
+      ])
+      write(root, 'package.json', JSON.stringify({ scripts: {
+        [name]: 'node --env-file=apps/trading-web/development.env --import tsx/esm apps/cli/src/bin.ts --profile trading-web',
+      } }))
+      expect(applicationEntrypointViolations(root)).toEqual([])
+    },
+  )
+
   it('rejects a dev:web wrapper that serves without the dsh launcher', () => {
     const root = fixture()
     write(root, 'package.json', JSON.stringify({ scripts: { 'dev:web': 'tsx scripts/dev-web.ts --poll' } }))

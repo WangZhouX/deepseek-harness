@@ -1,0 +1,596 @@
+// Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
+
+exports[`模拟交易记录 > 保存五类表格的可见字段、筛选与单位快照 1`] = `
+[
+  {
+    "filters": [
+      {
+        "name": "product",
+        "values": [
+          {
+            "label": "全部",
+            "value": "",
+          },
+          {
+            "label": "U 本位合约",
+            "value": "usdm",
+          },
+          {
+            "label": "币本位合约",
+            "value": "coinm",
+          },
+        ],
+      },
+      {
+        "name": "side",
+        "values": [
+          {
+            "label": "全部",
+            "value": "",
+          },
+          {
+            "label": "多",
+            "value": "long",
+          },
+          {
+            "label": "空",
+            "value": "short",
+          },
+        ],
+      },
+      {
+        "name": "source",
+        "values": [
+          {
+            "label": "全部",
+            "value": "",
+          },
+          {
+            "label": "人工",
+            "value": "human",
+          },
+          {
+            "label": "智能体",
+            "value": "agent",
+          },
+          {
+            "label": "智能体 · 趋势助手",
+            "value": "actor:agent:趋势助手",
+          },
+        ],
+      },
+      {
+        "name": "sort",
+        "values": [
+          {
+            "label": "最新在前",
+            "value": "latest",
+          },
+          {
+            "label": "最早在前",
+            "value": "oldest",
+          },
+        ],
+      },
+      {
+        "name": "pageSize",
+        "values": [
+          {
+            "label": "10",
+            "value": "10",
+          },
+          {
+            "label": "20",
+            "value": "20",
+          },
+          {
+            "label": "50",
+            "value": "50",
+          },
+        ],
+      },
+    ],
+    "firstRow": [
+      "ETHUSDT",
+      "多",
+      "2.00 ETH",
+      "2,000.00 USDT",
+      "2,005.00 USDT",
+      "10.00 USDT",
+      "400.00 USDT",
+      "10.00 倍",
+      "智能体 · 趋势助手",
+      "详情",
+    ],
+    "headers": [
+      "合约",
+      "方向",
+      "数量",
+      "开仓均价",
+      "标记价格",
+      "浮动盈亏",
+      "保证金",
+      "杠杆",
+      "操作来源",
+      "详情",
+    ],
+    "pagination": "第 1 / 1 页",
+    "total": "共 1 条",
+    "view": "positions",
+  },
+  {
+    "filters": [
+      {
+        "name": "product",
+        "values": [
+          {
+            "label": "全部",
+            "value": "",
+          },
+          {
+            "label": "U 本位合约",
+            "value": "usdm",
+          },
+          {
+            "label": "币本位合约",
+            "value": "coinm",
+          },
+        ],
+      },
+      {
+        "name": "side",
+        "values": [
+          {
+            "label": "全部",
+            "value": "",
+          },
+          {
+            "label": "多",
+            "value": "long",
+          },
+          {
+            "label": "空",
+            "value": "short",
+          },
+        ],
+      },
+      {
+        "name": "type",
+        "values": [
+          {
+            "label": "全部",
+            "value": "",
+          },
+          {
+            "label": "市价",
+            "value": "market",
+          },
+          {
+            "label": "限价",
+            "value": "limit",
+          },
+          {
+            "label": "止损",
+            "value": "stop",
+          },
+        ],
+      },
+      {
+        "name": "status",
+        "values": [
+          {
+            "label": "全部",
+            "value": "",
+          },
+          {
+            "label": "待成交",
+            "value": "new",
+          },
+          {
+            "label": "部分成交",
+            "value": "partial",
+          },
+          {
+            "label": "已成交",
+            "value": "filled",
+          },
+          {
+            "label": "已撤销",
+            "value": "cancelled",
+          },
+        ],
+      },
+      {
+        "name": "source",
+        "values": [
+          {
+            "label": "全部",
+            "value": "",
+          },
+          {
+            "label": "人工",
+            "value": "human",
+          },
+          {
+            "label": "智能体",
+            "value": "agent",
+          },
+          {
+            "label": "智能体 · 趋势助手",
+            "value": "actor:agent:趋势助手",
+          },
+          {
+            "label": "人工 · 小王",
+            "value": "actor:human:小王",
+          },
+        ],
+      },
+      {
+        "name": "sort",
+        "values": [
+          {
+            "label": "最新在前",
+            "value": "latest",
+          },
+          {
+            "label": "最早在前",
+            "value": "oldest",
+          },
+        ],
+      },
+      {
+        "name": "pageSize",
+        "values": [
+          {
+            "label": "10",
+            "value": "10",
+          },
+          {
+            "label": "20",
+            "value": "20",
+          },
+          {
+            "label": "50",
+            "value": "50",
+          },
+        ],
+      },
+    ],
+    "firstRow": [
+      "ETHUSDT",
+      "多",
+      "市价",
+      "—",
+      "4.00 ETH",
+      "0.00000000 / 4.00 ETH",
+      "待成交",
+      "2026/09/01 08:00:35",
+      "人工 · 小王",
+      "详情",
+    ],
+    "headers": [
+      "合约",
+      "方向",
+      "委托类型",
+      "委托价格",
+      "数量",
+      "已成交",
+      "状态",
+      "时间",
+      "操作来源",
+      "详情",
+    ],
+    "pagination": "第 1 / 4 页",
+    "total": "共 36 条",
+    "view": "orders",
+  },
+  {
+    "filters": [
+      {
+        "name": "product",
+        "values": [
+          {
+            "label": "全部",
+            "value": "",
+          },
+          {
+            "label": "U 本位合约",
+            "value": "usdm",
+          },
+          {
+            "label": "币本位合约",
+            "value": "coinm",
+          },
+        ],
+      },
+      {
+        "name": "side",
+        "values": [
+          {
+            "label": "全部",
+            "value": "",
+          },
+          {
+            "label": "多",
+            "value": "long",
+          },
+          {
+            "label": "空",
+            "value": "short",
+          },
+        ],
+      },
+      {
+        "name": "source",
+        "values": [
+          {
+            "label": "全部",
+            "value": "",
+          },
+          {
+            "label": "人工",
+            "value": "human",
+          },
+          {
+            "label": "智能体",
+            "value": "agent",
+          },
+          {
+            "label": "人工 · 小王",
+            "value": "actor:human:小王",
+          },
+        ],
+      },
+      {
+        "name": "sort",
+        "values": [
+          {
+            "label": "最新在前",
+            "value": "latest",
+          },
+          {
+            "label": "最早在前",
+            "value": "oldest",
+          },
+        ],
+      },
+      {
+        "name": "pageSize",
+        "values": [
+          {
+            "label": "10",
+            "value": "10",
+          },
+          {
+            "label": "20",
+            "value": "20",
+          },
+          {
+            "label": "50",
+            "value": "50",
+          },
+        ],
+      },
+    ],
+    "firstRow": [
+      "2026/09/01 08:00:00",
+      "BTCUSD_PERP",
+      "空",
+      "60,000.00 USD",
+      "2.00 张",
+      "200.00 USD",
+      "0.0001 BTC",
+      "人工 · 小王",
+      "详情",
+    ],
+    "headers": [
+      "成交时间",
+      "合约",
+      "方向",
+      "价格",
+      "数量",
+      "成交额",
+      "手续费",
+      "操作来源",
+      "详情",
+    ],
+    "pagination": "第 1 / 1 页",
+    "total": "共 1 条",
+    "view": "trades",
+  },
+  {
+    "filters": [
+      {
+        "name": "type",
+        "values": [
+          {
+            "label": "全部",
+            "value": "",
+          },
+          {
+            "label": "初始资金",
+            "value": "initial",
+          },
+          {
+            "label": "已实现盈亏",
+            "value": "realized",
+          },
+          {
+            "label": "手续费",
+            "value": "fee",
+          },
+          {
+            "label": "资金费",
+            "value": "funding",
+          },
+          {
+            "label": "资金调整",
+            "value": "adjustment",
+          },
+        ],
+      },
+      {
+        "name": "asset",
+        "values": [
+          {
+            "label": "全部",
+            "value": "",
+          },
+          {
+            "label": "BTC",
+            "value": "BTC",
+          },
+        ],
+      },
+      {
+        "name": "sort",
+        "values": [
+          {
+            "label": "最新在前",
+            "value": "latest",
+          },
+          {
+            "label": "最早在前",
+            "value": "oldest",
+          },
+        ],
+      },
+      {
+        "name": "pageSize",
+        "values": [
+          {
+            "label": "10",
+            "value": "10",
+          },
+          {
+            "label": "20",
+            "value": "20",
+          },
+          {
+            "label": "50",
+            "value": "50",
+          },
+        ],
+      },
+    ],
+    "firstRow": [
+      "2026/09/01 08:00:00",
+      "手续费",
+      "BTC",
+      "-0.0001 BTC",
+      "0.50 BTC",
+      "=1+1,<script>"",
+      "详情",
+    ],
+    "headers": [
+      "时间",
+      "流水类型",
+      "币种",
+      "变动金额",
+      "变动后余额",
+      "关联记录",
+      "详情",
+    ],
+    "pagination": "第 1 / 1 页",
+    "total": "共 1 条",
+    "view": "ledger",
+  },
+  {
+    "filters": [
+      {
+        "name": "severity",
+        "values": [
+          {
+            "label": "全部",
+            "value": "",
+          },
+          {
+            "label": "提示",
+            "value": "info",
+          },
+          {
+            "label": "警告",
+            "value": "warning",
+          },
+          {
+            "label": "严重",
+            "value": "critical",
+          },
+        ],
+      },
+      {
+        "name": "source",
+        "values": [
+          {
+            "label": "全部",
+            "value": "",
+          },
+          {
+            "label": "人工",
+            "value": "human",
+          },
+          {
+            "label": "智能体",
+            "value": "agent",
+          },
+          {
+            "label": "智能体 · 趋势助手",
+            "value": "actor:agent:趋势助手",
+          },
+        ],
+      },
+      {
+        "name": "sort",
+        "values": [
+          {
+            "label": "最新在前",
+            "value": "latest",
+          },
+          {
+            "label": "最早在前",
+            "value": "oldest",
+          },
+        ],
+      },
+      {
+        "name": "pageSize",
+        "values": [
+          {
+            "label": "10",
+            "value": "10",
+          },
+          {
+            "label": "20",
+            "value": "20",
+          },
+          {
+            "label": "50",
+            "value": "50",
+          },
+        ],
+      },
+    ],
+    "firstRow": [
+      "2026/09/01 08:00:00",
+      "警告",
+      "ETHUSDT",
+      "<img src=x onerror=alert(1)>",
+      "仅记录",
+      "智能体 · 趋势助手",
+      "详情",
+    ],
+    "headers": [
+      "时间",
+      "风险级别",
+      "合约",
+      "触发条件",
+      "处理结果",
+      "操作来源",
+      "详情",
+    ],
+    "pagination": "第 1 / 1 页",
+    "total": "共 1 条",
+    "view": "risk",
+  },
+]
+`;

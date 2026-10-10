@@ -1586,6 +1586,31 @@ export const SERVICE_API: readonly ServiceApiEntry[] = [
     ],
   },
   {
+    key: 'paperTrading',
+    summary: '持有单一账本、串行交易队列和统一市场采样周期。',
+    description: '持有单一账本、串行交易队列和统一市场采样周期。',
+    methods: [
+      {
+        signature: 'async snapshot(signal: AbortSignal): Promise<PaperSnapshot>',
+        description: '读取上次已提交的估值和最近记录，不另行请求上游行情。',
+        parameters: [{ name: 'signal', description: '本次读取的取消信号。' }],
+        returns: '账户、持仓、记录及明确的报价时效和模拟规则。',
+      },
+      {
+        signature: 'execute(command: PaperCommand, actor: PaperActor, signal: AbortSignal): Promise<PaperReceipt>',
+        description: '串行执行可信调用方的命令；报价在事务前读取，幂等在事务内重查。',
+        parameters: [{ name: 'command', description: '消费端已经验证的命令，不含可覆盖操作主体的字段。' }, { name: 'actor', description: '消费端认证并构造的操作主体。' }, { name: 'signal', description: '取消会在提交前拒绝；已提交结果通过requestId重放。' }],
+        returns: '已持久化回执，相同主体和请求内容的重试标记为replayed。',
+      },
+      {
+        signature: 'async records(query: PaperRecordsQuery): Promise<PaperRecordsPage>',
+        description: '分页读取未截断的已提交历史，游标表示当前类别中的记录偏移。',
+        parameters: [{ name: 'query', description: '记录类别、每页1至200条和上一页返回的游标。' }],
+        returns: '完整历史中的一页及后续游标。',
+      },
+    ],
+  },
+  {
     key: 'permissionPresets',
     summary: 'Owns the deployment\'s configured permission presets, the fixed Auto integration hook, and their write path.',
     description: 'Owns the deployment\'s configured permission presets, the fixed Auto integration hook, and their write path. Requires a confining `ctx.shell` executor and `ctx.approval`; unmatched knob values are reported as CUSTOM_PRESET, not an error.',
@@ -3336,6 +3361,55 @@ export const SERVICE_API: readonly ServiceApiEntry[] = [
     ],
   },
   {
+    key: 'tradingMarket',
+    summary: '仅公开 GET 行情，所有消费者共享刷新和内存快照。',
+    description: '仅公开 GET 行情，所有消费者共享刷新和内存快照。',
+    methods: [
+      {
+        signature: 'async snapshot(): Promise<MarketSnapshot>',
+        description: '读取缓存或等待一次共享刷新；来源失败以 sources 状态返回。',
+        parameters: [],
+        returns: '包含每个来源状态的行情快照；卸载后拒绝读取。',
+      },
+      {
+        signature: 'async candles(request: CandleRequest, signal: AbortSignal): Promise<MarketCandles>',
+        description: '读取完整合约的一页 K 线；只缓存已完成的成功查询，取消彼此独立。',
+        parameters: [{ name: 'request', description: '已由消费者验证的产品、完整代码、周期及分页参数。' }, { name: 'signal', description: '本次消费者的取消信号，同时传递给 K 线 HTTP 请求。' }],
+        returns: '保留原生成交单位的 K 线；禁用、未知合约或来源不可用时抛出 CandleDataError。',
+      },
+      {
+        signature: 'async executionQuote(request: ExecutionQuoteRequest, signal: AbortSignal): Promise<ExecutionQuote>',
+        description: '独立采集美元本位执行报价，不缓存盘口或猜测交易精度。',
+        parameters: [{ name: 'request', description: '完整美元本位合约代码。' }, { name: 'signal', description: '本消费者的独立取消信号。' }],
+        returns: '保留十进制原文的标记价格、盘口和交易规则。',
+      },
+      {
+        signature: 'depth(request: MarketDepthRequest, signal: AbortSignal): Promise<MarketDepthHistory>',
+        description: '读取公开盘口及按需采样历史；不同消费者共享已完成样本。',
+        parameters: [{ name: 'request', description: '完整美元本位合约身份。' }, { name: 'signal', description: '本消费者的独立取消信号。' }],
+        returns: '有界内存盘口历史，进程重启后重新开始采集。',
+      },
+      {
+        signature: 'aggregateTrades(request: AggregateTradeRequest, signal: AbortSignal): Promise<MarketAggregateTrades>',
+        description: '读取一页最多1000笔美元本位聚合成交，不包含账户身份。',
+        parameters: [{ name: 'request', description: '最新页、完整时间区间或独立fromId分页。' }, { name: 'signal', description: '本消费者的独立取消信号。' }],
+        returns: '保留实际主动成交方向和基础资产数量的成交页。',
+      },
+      {
+        signature: 'spotCandles(request: SpotCandleRequest, signal: AbortSignal): Promise<MarketSpotCandles>',
+        description: '读取经现货交易对列表确认的同代码K线。',
+        parameters: [{ name: 'request', description: '完整现货代码、周期和页容量。' }, { name: 'signal', description: '本消费者的独立取消信号。' }],
+        returns: '现货K线及已经确认的资产单位。',
+      },
+      {
+        signature: 'optionChain(request: OptionChainRequest, signal: AbortSignal): Promise<MarketOptionChain>',
+        description: '读取币安BTC或ETH单一期权到期日的公开持仓。',
+        parameters: [{ name: 'request', description: '标的及从1开始的未来到期顺序。' }, { name: 'signal', description: '本消费者的独立取消信号。' }],
+        returns: '单一期权链，未公布的持仓保留null。',
+      },
+    ],
+  },
+  {
     key: 'typert',
     summary: 'Registry of generated schemas, package reflection, invocations, and Remote dependency providers.',
     description: 'Registry of generated schemas, package reflection, invocations, and Remote dependency providers.',
@@ -4541,6 +4615,10 @@ export const TYPE_API: readonly TypeApiEntry[] = [
     declaration: 'export type AgentStatus = \'idle\' | \'running\';',
   },
   {
+    name: 'AggregateTradeRequest',
+    declaration: 'export interface AggregateTradeRequest {\n    readonly product: MarketProduct;\n    readonly symbol: string;\n    readonly startTime?: number;\n    readonly endTime?: number;\n    readonly fromId?: MarketAggregateTradeId;\n}',
+  },
+  {
     name: 'AnyHook',
     declaration: 'export type AnyHook = ModHook<unknown, unknown>;',
   },
@@ -4753,12 +4831,28 @@ export const TYPE_API: readonly TypeApiEntry[] = [
     declaration: 'export interface ButtonProps {\n    readonly label: string;\n    readonly hotkey?: string | undefined;\n    readonly disabled?: boolean | undefined;\n    readonly onPress?: (() => unknown) | undefined;\n}',
   },
   {
+    name: 'CancelOrderCommand',
+    declaration: 'export interface CancelOrderCommand {\n    operation: \'cancel-order\';\n    requestId: PaperRequestId;\n    orderId: PaperRecordId;\n}',
+  },
+  {
+    name: 'CandleInterval',
+    declaration: 'export type CandleInterval = \'1m\' | \'3m\' | \'5m\' | \'15m\' | \'30m\' | \'1h\' | \'2h\' | \'4h\' | \'6h\' | \'8h\' | \'12h\' | \'1d\' | \'3d\' | \'1w\' | \'1M\';',
+  },
+  {
+    name: 'CandleRequest',
+    declaration: 'export interface CandleRequest {\n    readonly product: MarketProduct;\n    readonly symbol: string;\n    readonly interval: CandleInterval;\n    readonly limit: number;\n    readonly endTime?: number;\n}',
+  },
+  {
     name: 'ChangeResult',
     declaration: 'export interface ChangeResult {\n    changed: boolean;\n    application: \'applied\' | \'restart-required\' | \'overridden\' | \'failed\' | \'cancelled\';\n    stage: \'install\' | \'enable\' | \'remove\';\n    target: string;\n    enabled?: boolean;\n    error?: ManagementError;\n    warnings?: string[];\n    packageResult?: PackageResult;\n    bundle?: string;\n    version?: string;\n    pendingBuilds?: string[];\n    approvedBuilds?: string[];\n    registries?: Registry[];\n    failedAt?: \'registry\' | \'spec-host\';\n}',
   },
   {
     name: 'ClientArtifactBaseline',
     declaration: 'export interface ClientArtifactBaseline {\n    readonly path: string;\n    readonly mtimeMs: number;\n    readonly ctimeMs: number;\n    readonly size: number;\n}',
+  },
+  {
+    name: 'ClosePositionCommand',
+    declaration: 'export interface ClosePositionCommand {\n    operation: \'close-position\';\n    requestId: PaperRequestId;\n    positionId: PaperRecordId;\n    quantity?: Decimal;\n}',
   },
   {
     name: 'CollectedOutput',
@@ -5005,6 +5099,10 @@ export const TYPE_API: readonly TypeApiEntry[] = [
     declaration: 'export interface CordisRuntimeTreeReader {\n    getTree(): Promise<CordisRuntimeTree>;\n}',
   },
   {
+    name: 'CreateAccountCommand',
+    declaration: 'export interface CreateAccountCommand {\n    operation: \'create-account\';\n    requestId: PaperRequestId;\n    name: string;\n    initialCapital: Decimal;\n    asset: PaperAsset;\n}',
+  },
+  {
     name: 'CreateAgentOptions',
     declaration: 'export interface CreateAgentOptions {\n    readonly sessionId: SessionId;\n    readonly parentAgent?: Agent;\n    readonly meta?: {\n        readonly cwd?: string;\n        readonly parentSession?: SessionId;\n        readonly isSeeded?: boolean;\n        readonly origin?: \'subagent\';\n        readonly delegationDepth?: number;\n        readonly agentPreset?: string;\n    };\n    readonly inheritedEventCount?: SessionLogOffset;\n    readonly seed?: readonly SessionEvent[];\n    readonly agentOptions?: AgentOptions;\n    readonly signal?: AbortSignal;\n    readonly setup?: AgentSetup;\n}',
   },
@@ -5063,6 +5161,10 @@ export const TYPE_API: readonly TypeApiEntry[] = [
   {
     name: 'DailyScheduleRecord',
     declaration: 'export interface DailyScheduleRecord {\n    readonly id: ScheduleId;\n    readonly kind: \'daily\';\n    readonly title: string;\n    readonly prompt: string;\n    readonly time: string;\n    readonly timeZone: string;\n    readonly scheduledAt: string;\n}',
+  },
+  {
+    name: 'Decimal',
+    declaration: 'export type Decimal = string;',
   },
   {
     name: 'DeepSeekLlmApiExtensionMap',
@@ -5223,6 +5325,22 @@ export const TYPE_API: readonly TypeApiEntry[] = [
   {
     name: 'EveryScheduleRecord',
     declaration: 'export interface EveryScheduleRecord {\n    readonly id: ScheduleId;\n    readonly kind: \'every\';\n    readonly title: string;\n    readonly prompt: string;\n    readonly everySeconds: number;\n    readonly scheduledAt: string;\n}',
+  },
+  {
+    name: 'ExecutionQuote',
+    declaration: 'export interface ExecutionQuote {\n    readonly symbol: string;\n    readonly baseAsset: string;\n    readonly quoteAsset: string;\n    readonly marginAsset: string;\n    readonly contractType: string;\n    readonly status: \'TRADING\';\n    readonly observedAt: number;\n    readonly exchangeTime: number;\n    readonly markPrice: string;\n    readonly bids: readonly ExecutionQuoteLevel[];\n    readonly asks: readonly ExecutionQuoteLevel[];\n    readonly rules: ExecutionQuoteRules;\n}',
+  },
+  {
+    name: 'ExecutionQuoteLevel',
+    declaration: 'export interface ExecutionQuoteLevel {\n    readonly price: string;\n    readonly quantity: string;\n}',
+  },
+  {
+    name: 'ExecutionQuoteRequest',
+    declaration: 'export interface ExecutionQuoteRequest {\n    readonly symbol: string;\n}',
+  },
+  {
+    name: 'ExecutionQuoteRules',
+    declaration: 'export interface ExecutionQuoteRules {\n    readonly priceTick: string;\n    readonly minPrice: string;\n    readonly maxPrice: string;\n    readonly quantityStep: string;\n    readonly minQuantity: string;\n    readonly maxQuantity: string;\n    readonly marketQuantityStep: string;\n    readonly marketMinQuantity: string;\n    readonly marketMaxQuantity: string;\n    readonly minNotional: string;\n}',
   },
   {
     name: 'FeedbackCategory',
@@ -5769,6 +5887,90 @@ export const TYPE_API: readonly TypeApiEntry[] = [
     declaration: 'export interface ManualCompactAgentContext extends CompactionAgentContext {\n    runMaintenance<T>(task: (signal: AbortSignal) => Promise<T>): Promise<T>;\n}',
   },
   {
+    name: 'MarketAggregateTrade',
+    declaration: 'export interface MarketAggregateTrade {\n    readonly id: MarketAggregateTradeId;\n    readonly price: number;\n    readonly quantity: number;\n    readonly time: number;\n    readonly buyerMaker: boolean;\n}',
+  },
+  {
+    name: 'MarketAggregateTradeId',
+    declaration: 'export type MarketAggregateTradeId = BrandedNumber<\'MarketAggregateTradeId\'>;',
+  },
+  {
+    name: 'MarketAggregateTrades',
+    declaration: 'export interface MarketAggregateTrades {\n    readonly product: \'usdm\';\n    readonly symbol: string;\n    readonly baseAsset: string;\n    readonly quoteAsset: string;\n    readonly trades: readonly MarketAggregateTrade[];\n    readonly updatedAt: number;\n}',
+  },
+  {
+    name: 'MarketAmount',
+    declaration: 'export interface MarketAmount {\n    readonly value: number;\n    readonly unit: string;\n    readonly kind: \'base-asset\' | \'quote-asset\' | \'contracts\';\n}',
+  },
+  {
+    name: 'MarketCandle',
+    declaration: 'export interface MarketCandle {\n    readonly openTime: number;\n    readonly closeTime: number;\n    readonly open: number;\n    readonly high: number;\n    readonly low: number;\n    readonly close: number;\n    readonly volume: MarketAmount;\n    readonly quoteVolume: MarketAmount | null;\n    readonly baseVolume: MarketAmount | null;\n    readonly takerBuyVolume?: MarketAmount | null;\n    readonly takerBuyQuoteVolume?: MarketAmount | null;\n}',
+  },
+  {
+    name: 'MarketCandles',
+    declaration: 'export interface MarketCandles {\n    readonly product: MarketProduct;\n    readonly symbol: string;\n    readonly interval: CandleInterval;\n    readonly contract: MarketContract;\n    readonly source: MarketSource;\n    readonly candles: readonly MarketCandle[];\n    readonly updatedAt: number;\n}',
+  },
+  {
+    name: 'MarketContract',
+    declaration: 'export interface MarketContract {\n    readonly id: MarketContractId;\n    readonly product: MarketProduct;\n    readonly symbol: string;\n    readonly pair: string;\n    readonly baseAsset: string;\n    readonly quoteAsset: string;\n    readonly marginAsset: string;\n    readonly contractType: string;\n    readonly category: string | null;\n    readonly labels: readonly string[];\n    readonly ticker: MarketTicker | null;\n}',
+  },
+  {
+    name: 'MarketContractId',
+    declaration: 'export type MarketContractId = Branded<\'MarketContractId\'>;',
+  },
+  {
+    name: 'MarketDepthHistory',
+    declaration: 'export interface MarketDepthHistory {\n    readonly product: \'usdm\';\n    readonly symbol: string;\n    readonly baseAsset: string;\n    readonly quoteAsset: string;\n    readonly sampleIntervalMs: number;\n    readonly startedAt: number;\n    readonly snapshots: readonly MarketDepthSnapshot[];\n    readonly updatedAt: number;\n}',
+  },
+  {
+    name: 'MarketDepthLevel',
+    declaration: 'export interface MarketDepthLevel {\n    readonly price: number;\n    readonly quantity: number;\n}',
+  },
+  {
+    name: 'MarketDepthRequest',
+    declaration: 'export interface MarketDepthRequest {\n    readonly product: MarketProduct;\n    readonly symbol: string;\n}',
+  },
+  {
+    name: 'MarketDepthSnapshot',
+    declaration: 'export interface MarketDepthSnapshot {\n    readonly product: \'usdm\';\n    readonly symbol: string;\n    readonly baseAsset: string;\n    readonly quoteAsset: string;\n    readonly observedAt: number;\n    readonly exchangeTime: number | null;\n    readonly updateId: MarketDepthUpdateId;\n    readonly bids: readonly MarketDepthLevel[];\n    readonly asks: readonly MarketDepthLevel[];\n}',
+  },
+  {
+    name: 'MarketDepthUpdateId',
+    declaration: 'export type MarketDepthUpdateId = BrandedNumber<\'MarketDepthUpdateId\'>;',
+  },
+  {
+    name: 'MarketOptionChain',
+    declaration: 'export interface MarketOptionChain {\n    readonly underlying: \'BTC\' | \'ETH\';\n    readonly quoteAsset: \'USDT\';\n    readonly expiryDate: number;\n    readonly contracts: readonly MarketOptionContract[];\n    readonly observedAt: number;\n}',
+  },
+  {
+    name: 'MarketOptionContract',
+    declaration: 'export interface MarketOptionContract {\n    readonly symbol: MarketOptionSymbol;\n    readonly strike: number;\n    readonly side: \'CALL\' | \'PUT\';\n    readonly expiryDate: number;\n    readonly unit: number;\n    readonly openInterest: number | null;\n}',
+  },
+  {
+    name: 'MarketOptionSymbol',
+    declaration: 'export type MarketOptionSymbol = Branded<\'MarketOptionSymbol\'>;',
+  },
+  {
+    name: 'MarketProduct',
+    declaration: 'export type MarketProduct = \'usdm\' | \'coinm\';',
+  },
+  {
+    name: 'MarketSnapshot',
+    declaration: 'export interface MarketSnapshot {\n    readonly contracts: readonly MarketContract[];\n    readonly sources: readonly MarketSource[];\n    readonly updatedAt: number | null;\n}',
+  },
+  {
+    name: 'MarketSource',
+    declaration: 'export interface MarketSource {\n    readonly product: MarketProduct;\n    readonly name: string;\n    readonly status: \'disabled\' | \'loading\' | \'ready\' | \'stale\' | \'error\';\n    readonly lastSuccessfulAt: number | null;\n    readonly error: string | null;\n}',
+  },
+  {
+    name: 'MarketSpotCandles',
+    declaration: 'export interface MarketSpotCandles {\n    readonly symbol: string;\n    readonly baseAsset: string;\n    readonly quoteAsset: string;\n    readonly candles: readonly MarketCandle[];\n    readonly updatedAt: number;\n}',
+  },
+  {
+    name: 'MarketTicker',
+    declaration: 'export interface MarketTicker {\n    readonly lastPrice: number | null;\n    readonly priceChangePercent: number | null;\n    readonly highPrice: number | null;\n    readonly lowPrice: number | null;\n    readonly volume: MarketAmount | null;\n    readonly quoteVolume: MarketAmount | null;\n    readonly baseVolume: MarketAmount | null;\n    readonly closeTime: number | null;\n}',
+  },
+  {
     name: 'MatcherValue',
     declaration: 'export type MatcherValue = string | number | boolean | null | RegExp | readonly (string | number | boolean | null)[];',
   },
@@ -5993,6 +6195,10 @@ export const TYPE_API: readonly TypeApiEntry[] = [
     declaration: 'export type OptionalSessionSeq = SessionSeq | null;',
   },
   {
+    name: 'OptionChainRequest',
+    declaration: 'export interface OptionChainRequest {\n    readonly underlying: \'BTC\' | \'ETH\';\n    readonly expiryRank: number;\n}',
+  },
+  {
     name: 'OTelEventRecord',
     declaration: 'export interface OTelEventRecord {\n    eventName: string;\n    body: string;\n    timestamp: number;\n    severityNumber?: SeverityNumber;\n    attributes?: Record<string, OTelEventScalar | Record<string, OTelEventScalar>>;\n}',
   },
@@ -6013,6 +6219,86 @@ export const TYPE_API: readonly TypeApiEntry[] = [
     declaration: 'export interface PaneOpenResult {\n    id: string;\n    isPlaced: boolean;\n    reason?: string;\n}',
   },
   {
+    name: 'PaperAccount',
+    declaration: 'export interface PaperAccount {\n    name: string;\n    asset: PaperAsset;\n    initialCapital: Decimal;\n    balance: Decimal;\n    equity: Decimal;\n    available: Decimal;\n    margin: Decimal;\n    frozen: Decimal;\n    unrealizedPnl: Decimal;\n    realizedPnl: Decimal;\n    fees: Decimal;\n    funding: Decimal;\n}',
+  },
+  {
+    name: 'PaperActor',
+    declaration: 'export interface PaperActor {\n    kind: \'human\' | \'agent\';\n    name: string;\n    id: PaperActorId;\n    agentId?: string;\n    sessionId?: string;\n    callId?: string;\n    rootCallId?: string;\n}',
+  },
+  {
+    name: 'PaperActorId',
+    declaration: 'export type PaperActorId = Branded<\'PaperActorId\'>;',
+  },
+  {
+    name: 'PaperAsset',
+    declaration: 'export type PaperAsset = \'USDT\' | \'USDC\';',
+  },
+  {
+    name: 'PaperCommand',
+    declaration: 'export type PaperCommand = CreateAccountCommand | PlaceOrderCommand | ClosePositionCommand | CancelOrderCommand;',
+  },
+  {
+    name: 'PaperEquityPoint',
+    declaration: 'export interface PaperEquityPoint {\n    time: number;\n    value: Decimal;\n}',
+  },
+  {
+    name: 'PaperLedgerEntry',
+    declaration: 'export interface PaperLedgerEntry {\n    id: PaperRecordId;\n    type: \'initial\' | \'realized\' | \'fee\';\n    asset: string;\n    amount: Decimal;\n    balance: Decimal;\n    occurredAt: number;\n    reference: string;\n}',
+  },
+  {
+    name: 'PaperOrder',
+    declaration: 'export interface PaperOrder {\n    id: PaperRecordId;\n    product: \'usdm\';\n    symbol: string;\n    side: PaperSide;\n    type: \'market\' | \'limit\';\n    price: Decimal | null;\n    quantity: Decimal;\n    filled: Decimal;\n    quantityAsset: string;\n    status: \'new\' | \'filled\' | \'cancelled\';\n    createdAt: number;\n    actor: PaperActor;\n    priceAsset: string;\n    effect: \'open\' | \'close\';\n}',
+  },
+  {
+    name: 'PaperPosition',
+    declaration: 'export interface PaperPosition {\n    id: PaperRecordId;\n    product: \'usdm\';\n    symbol: string;\n    side: PaperSide;\n    quantity: Decimal;\n    entryPrice: Decimal;\n    markPrice: Decimal;\n    unrealizedPnl: Decimal;\n    margin: Decimal;\n    leverage: number;\n    openedAt: number;\n    actor: PaperActor;\n    takeProfit: Decimal | null;\n    stopLoss: Decimal | null;\n    quantityAsset: string;\n    priceAsset: string;\n    marginAsset: string;\n    pnlAsset: string;\n}',
+  },
+  {
+    name: 'PaperReceipt',
+    declaration: 'export interface PaperReceipt {\n    operation: PaperCommand[\'operation\'];\n    requestId: PaperRequestId;\n    recordId: PaperRecordId;\n    revision: number;\n    status: \'created\' | \'filled\' | \'new\' | \'cancelled\';\n    replayed: boolean;\n}',
+  },
+  {
+    name: 'PaperRecordId',
+    declaration: 'export type PaperRecordId = Branded<\'PaperRecordId\'>;',
+  },
+  {
+    name: 'PaperRecordKind',
+    declaration: 'export type PaperRecordKind = \'orders\' | \'trades\' | \'ledger\' | \'risk\' | \'equity\';',
+  },
+  {
+    name: 'PaperRecordsPage',
+    declaration: 'export interface PaperRecordsPage {\n    kind: PaperRecordKind;\n    records: readonly (PaperOrder | PaperTrade | PaperLedgerEntry | PaperRiskEvent | PaperEquityPoint)[];\n    nextCursor: string | null;\n    revision: number;\n}',
+  },
+  {
+    name: 'PaperRecordsQuery',
+    declaration: 'export interface PaperRecordsQuery {\n    kind: PaperRecordKind;\n    cursor?: string;\n    limit: number;\n}',
+  },
+  {
+    name: 'PaperRequestId',
+    declaration: 'export type PaperRequestId = Branded<\'PaperRequestId\'>;',
+  },
+  {
+    name: 'PaperRiskEvent',
+    declaration: 'export interface PaperRiskEvent {\n    id: PaperRecordId;\n    severity: \'info\' | \'warning\' | \'critical\';\n    symbol: string | null;\n    condition: string;\n    result: string;\n    occurredAt: number;\n    actor: PaperActor;\n}',
+  },
+  {
+    name: 'PaperSide',
+    declaration: 'export type PaperSide = \'long\' | \'short\';',
+  },
+  {
+    name: 'PaperSnapshot',
+    declaration: 'export interface PaperSnapshot {\n    account: PaperAccount | null;\n    positions: readonly PaperPosition[];\n    orders: readonly PaperOrder[];\n    trades: readonly PaperTrade[];\n    ledger: readonly PaperLedgerEntry[];\n    risk: readonly PaperRiskEvent[];\n    equity: readonly PaperEquityPoint[];\n    statistics: PaperStatistics | null;\n    meta: {\n        revision: number;\n        asOf: number;\n        pricingStatus: \'empty\' | \'fresh\' | \'stale\';\n        historyLimit: number;\n        historyTruncated: boolean;\n        policy: {\n            makerFeeRate: Decimal;\n            takerFeeRate: Decimal;\n            maxLeverage: number;\n            marginModel: \'simplified-cross\';\n            fundingSettlement: false;\n            liquidation: false;\n            limitFillModel: \'sampled-crossing\';\n        };\n    };\n}',
+  },
+  {
+    name: 'PaperStatistics',
+    declaration: 'export interface PaperStatistics {\n    netPnl: Decimal;\n    returnPercent: Decimal;\n    maxDrawdownPercent: Decimal;\n    winRatePercent: Decimal;\n    closedTrades: number;\n    profitFactor: Decimal | null;\n    contracts: readonly {\n        symbol: string;\n        pnl: Decimal;\n        trades: number;\n    }[];\n}',
+  },
+  {
+    name: 'PaperTrade',
+    declaration: 'export interface PaperTrade {\n    id: PaperRecordId;\n    orderId: PaperRecordId;\n    product: \'usdm\';\n    symbol: string;\n    side: PaperSide;\n    price: Decimal;\n    quantity: Decimal;\n    amount: Decimal;\n    fee: Decimal;\n    occurredAt: number;\n    actor: PaperActor;\n    quantityAsset: string;\n    priceAsset: string;\n    amountAsset: string;\n    feeAsset: string;\n    effect: \'open\' | \'close\';\n}',
+  },
+  {
     name: 'PeerAdmission',
     declaration: 'export type PeerAdmission = {\n    readonly peer: PeerScope;\n} | {\n    readonly rejection: 401 | 403;\n};',
   },
@@ -6027,6 +6313,10 @@ export const TYPE_API: readonly TypeApiEntry[] = [
   {
     name: 'PermissionCatalog',
     declaration: 'export interface PermissionCatalog {\n    options: PresetOption[];\n    defaultOptions: PresetOption[];\n    defaultPreset: string;\n}',
+  },
+  {
+    name: 'PlaceOrderCommand',
+    declaration: 'export interface PlaceOrderCommand {\n    operation: \'place-order\';\n    requestId: PaperRequestId;\n    product: \'usdm\';\n    symbol: string;\n    side: PaperSide;\n    type: \'market\' | \'limit\';\n    quantity: Decimal;\n    leverage: number;\n    price?: Decimal;\n}',
   },
   {
     name: 'PlatformSession',
@@ -7363,6 +7653,10 @@ export const TYPE_API: readonly TypeApiEntry[] = [
   {
     name: 'SpillSource',
     declaration: 'export type SpillSource = {\n    kind: \'tool\';\n    toolName: string;\n    callId: ToolCallId;\n    label: string;\n} | {\n    kind: \'session-reference\';\n    sessionId: SessionId;\n    label: string;\n};',
+  },
+  {
+    name: 'SpotCandleRequest',
+    declaration: 'export interface SpotCandleRequest {\n    readonly symbol: string;\n    readonly interval: CandleInterval;\n    readonly limit: number;\n    readonly endTime?: number;\n}',
   },
   {
     name: 'SshStreamEndpoint',

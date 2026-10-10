@@ -1,0 +1,2484 @@
+// Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
+
+exports[`完整指标目录 > adx 默认参数与曲线颜色数量对应，多个实例不共享可变对象 1`] = `
+{
+  "colors": [
+    "#2962ff",
+  ],
+  "kind": "adx",
+  "lineWidth": 2,
+  "parameters": {
+    "period": 14,
+    "signal": 14,
+  },
+  "visible": true,
+}
+`;
+
+exports[`完整指标目录 > alphatrend 默认参数与曲线颜色数量对应，多个实例不共享可变对象 1`] = `
+{
+  "colors": [
+    "#2962ff",
+    "#e6a23c",
+    "#109e7c",
+    "#e84d64",
+  ],
+  "kind": "alphatrend",
+  "lineWidth": 2,
+  "parameters": {
+    "momentum": "mfi",
+    "multiplier": 1,
+    "period": 14,
+  },
+  "visible": true,
+}
+`;
+
+exports[`完整指标目录 > ao 默认参数与曲线颜色数量对应，多个实例不共享可变对象 1`] = `
+{
+  "colors": [
+    "#109e7c",
+    "#e84d64",
+  ],
+  "kind": "ao",
+  "lineWidth": 2,
+  "parameters": {
+    "fast": 5,
+    "slow": 34,
+  },
+  "visible": true,
+}
+`;
+
+exports[`完整指标目录 > atr 默认参数与曲线颜色数量对应，多个实例不共享可变对象 1`] = `
+{
+  "colors": [
+    "#e6a23c",
+  ],
+  "kind": "atr",
+  "lineWidth": 2,
+  "parameters": {
+    "period": 14,
+  },
+  "visible": true,
+}
+`;
+
+exports[`完整指标目录 > atr-channel 默认参数与曲线颜色数量对应，多个实例不共享可变对象 1`] = `
+{
+  "colors": [
+    "#2962ff",
+    "#e6a23c",
+    "#9b6dff",
+  ],
+  "kind": "atr-channel",
+  "lineWidth": 2,
+  "parameters": {
+    "atrPeriod": 14,
+    "multiplier": 2,
+    "period": 20,
+  },
+  "visible": true,
+}
+`;
+
+exports[`完整指标目录 > bbi 默认参数与曲线颜色数量对应，多个实例不共享可变对象 1`] = `
+{
+  "colors": [
+    "#e6a23c",
+  ],
+  "kind": "bbi",
+  "lineWidth": 2,
+  "parameters": {
+    "period1": 3,
+    "period2": 6,
+    "period3": 12,
+    "period4": 24,
+  },
+  "visible": true,
+}
+`;
+
+exports[`完整指标目录 > boll 默认参数与曲线颜色数量对应，多个实例不共享可变对象 1`] = `
+{
+  "colors": [
+    "#2962ff",
+    "#e6a23c",
+    "#9b6dff",
+  ],
+  "kind": "boll",
+  "lineWidth": 2,
+  "parameters": {
+    "multiplier": 2,
+    "period": 20,
+  },
+  "visible": true,
+}
+`;
+
+exports[`完整指标目录 > cci 默认参数与曲线颜色数量对应，多个实例不共享可变对象 1`] = `
+{
+  "colors": [
+    "#2962ff",
+  ],
+  "kind": "cci",
+  "lineWidth": 2,
+  "parameters": {
+    "period": 20,
+  },
+  "visible": true,
+}
+`;
+
+exports[`完整指标目录 > chandelier 默认参数与曲线颜色数量对应，多个实例不共享可变对象 1`] = `
+{
+  "colors": [
+    "#109e7c",
+    "#e84d64",
+  ],
+  "kind": "chandelier",
+  "lineWidth": 2,
+  "parameters": {
+    "multiplier": 3,
+    "period": 22,
+  },
+  "visible": true,
+}
+`;
+
+exports[`完整指标目录 > cmf 默认参数与曲线颜色数量对应，多个实例不共享可变对象 1`] = `
+{
+  "colors": [
+    "#109e7c",
+  ],
+  "kind": "cmf",
+  "lineWidth": 2,
+  "parameters": {
+    "period": 20,
+  },
+  "visible": true,
+}
+`;
+
+exports[`完整指标目录 > cvd-divergence 默认参数与曲线颜色数量对应，多个实例不共享可变对象 1`] = `
+{
+  "colors": [
+    "#2962ff",
+    "#109e7c",
+    "#e84d64",
+    "#109e7c",
+    "#e84d64",
+  ],
+  "kind": "cvd-divergence",
+  "lineWidth": 2,
+  "parameters": {
+    "left": 3,
+    "maxSeparation": 60,
+    "minSeparation": 5,
+    "right": 3,
+  },
+  "visible": true,
+}
+`;
+
+exports[`完整指标目录 > dmi 默认参数与曲线颜色数量对应，多个实例不共享可变对象 1`] = `
+{
+  "colors": [
+    "#109e7c",
+    "#e84d64",
+    "#2962ff",
+  ],
+  "kind": "dmi",
+  "lineWidth": 2,
+  "parameters": {
+    "period": 14,
+    "signal": 14,
+  },
+  "visible": true,
+}
+`;
+
+exports[`完整指标目录 > donchian 默认参数与曲线颜色数量对应，多个实例不共享可变对象 1`] = `
+{
+  "colors": [
+    "#2962ff",
+    "#e6a23c",
+    "#9b6dff",
+  ],
+  "kind": "donchian",
+  "lineWidth": 2,
+  "parameters": {
+    "period": 20,
+  },
+  "visible": true,
+}
+`;
+
+exports[`完整指标目录 > dow 默认参数与曲线颜色数量对应，多个实例不共享可变对象 1`] = `
+{
+  "colors": [
+    "#e84d64",
+    "#109e7c",
+    "#109e7c",
+    "#e84d64",
+    "#8a96a6",
+  ],
+  "kind": "dow",
+  "lineWidth": 2,
+  "parameters": {
+    "left": 3,
+    "right": 3,
+  },
+  "visible": true,
+}
+`;
+
+exports[`完整指标目录 > ema 默认参数与曲线颜色数量对应，多个实例不共享可变对象 1`] = `
+{
+  "colors": [
+    "#e6a23c",
+    "#2962ff",
+  ],
+  "kind": "ema",
+  "lineWidth": 2,
+  "parameters": {
+    "period1": 12,
+    "period2": 26,
+  },
+  "visible": true,
+}
+`;
+
+exports[`完整指标目录 > fisher 默认参数与曲线颜色数量对应，多个实例不共享可变对象 1`] = `
+{
+  "colors": [
+    "#2962ff",
+    "#e6a23c",
+  ],
+  "kind": "fisher",
+  "lineWidth": 2,
+  "parameters": {
+    "period": 9,
+  },
+  "visible": true,
+}
+`;
+
+exports[`完整指标目录 > footprint 默认参数与曲线颜色数量对应，多个实例不共享可变对象 1`] = `
+{
+  "colors": [
+    "#109e7c",
+    "#e84d64",
+  ],
+  "kind": "footprint",
+  "lineWidth": 2,
+  "parameters": {
+    "bars": 8,
+    "bins": 24,
+  },
+  "visible": true,
+}
+`;
+
+exports[`完整指标目录 > footprint-statistics 默认参数与曲线颜色数量对应，多个实例不共享可变对象 1`] = `
+{
+  "colors": [
+    "#109e7c",
+    "#e84d64",
+    "#2962ff",
+  ],
+  "kind": "footprint-statistics",
+  "lineWidth": 2,
+  "parameters": {
+    "bars": 8,
+  },
+  "visible": true,
+}
+`;
+
+exports[`完整指标目录 > futures-net-inflow 默认参数与曲线颜色数量对应，多个实例不共享可变对象 1`] = `
+{
+  "colors": [
+    "#109e7c",
+    "#e84d64",
+  ],
+  "kind": "futures-net-inflow",
+  "lineWidth": 2,
+  "parameters": {},
+  "visible": true,
+}
+`;
+
+exports[`完整指标目录 > fvg 默认参数与曲线颜色数量对应，多个实例不共享可变对象 1`] = `
+{
+  "colors": [
+    "#109e7c",
+    "#e84d64",
+  ],
+  "kind": "fvg",
+  "lineWidth": 2,
+  "parameters": {},
+  "visible": true,
+}
+`;
+
+exports[`完整指标目录 > gmma 默认参数与曲线颜色数量对应，多个实例不共享可变对象 1`] = `
+{
+  "colors": [
+    "#1b9e77",
+    "#2aac8a",
+    "#39ba9d",
+    "#48c8b0",
+    "#57d6c3",
+    "#66e4d6",
+    "#a347d8",
+    "#b15bdc",
+    "#bf6fe0",
+    "#cd83e4",
+    "#db97e8",
+    "#e9abec",
+  ],
+  "kind": "gmma",
+  "lineWidth": 2,
+  "parameters": {},
+  "visible": true,
+}
+`;
+
+exports[`完整指标目录 > halftrend 默认参数与曲线颜色数量对应，多个实例不共享可变对象 1`] = `
+{
+  "colors": [
+    "#2962ff",
+    "#e84d64",
+    "#109e7c",
+    "#109e7c",
+    "#e84d64",
+  ],
+  "kind": "halftrend",
+  "lineWidth": 2,
+  "parameters": {
+    "amplitude": 2,
+    "atrPeriod": 100,
+    "channelDeviation": 2,
+  },
+  "visible": true,
+}
+`;
+
+exports[`完整指标目录 > higher-candles 默认参数与曲线颜色数量对应，多个实例不共享可变对象 1`] = `
+{
+  "colors": [
+    "#109e7c",
+    "#e84d64",
+  ],
+  "kind": "higher-candles",
+  "lineWidth": 2,
+  "parameters": {
+    "period": "1d",
+  },
+  "visible": true,
+}
+`;
+
+exports[`完整指标目录 > hma 默认参数与曲线颜色数量对应，多个实例不共享可变对象 1`] = `
+{
+  "colors": [
+    "#2962ff",
+  ],
+  "kind": "hma",
+  "lineWidth": 2,
+  "parameters": {
+    "period": 20,
+  },
+  "visible": true,
+}
+`;
+
+exports[`完整指标目录 > ichimoku 默认参数与曲线颜色数量对应，多个实例不共享可变对象 1`] = `
+{
+  "colors": [
+    "#2962ff",
+    "#e84d64",
+    "#109e7c",
+    "#e6a23c",
+    "#9b6dff",
+    "#109e7c",
+    "#e84d64",
+  ],
+  "kind": "ichimoku",
+  "lineWidth": 2,
+  "parameters": {
+    "base": 26,
+    "conversion": 9,
+    "displacement": 26,
+    "span": 52,
+  },
+  "visible": true,
+}
+`;
+
+exports[`完整指标目录 > indicator-divergence 默认参数与曲线颜色数量对应，多个实例不共享可变对象 1`] = `
+{
+  "colors": [
+    "#109e7c",
+    "#e84d64",
+  ],
+  "kind": "indicator-divergence",
+  "lineWidth": 2,
+  "parameters": {
+    "left": 3,
+    "maxSeparation": 60,
+    "minSeparation": 5,
+    "period": 14,
+    "right": 3,
+  },
+  "visible": true,
+}
+`;
+
+exports[`完整指标目录 > kdj 默认参数与曲线颜色数量对应，多个实例不共享可变对象 1`] = `
+{
+  "colors": [
+    "#2962ff",
+    "#e6a23c",
+    "#9b6dff",
+  ],
+  "kind": "kdj",
+  "lineWidth": 2,
+  "parameters": {
+    "d": 3,
+    "k": 3,
+    "period": 9,
+  },
+  "visible": true,
+}
+`;
+
+exports[`完整指标目录 > keltner 默认参数与曲线颜色数量对应，多个实例不共享可变对象 1`] = `
+{
+  "colors": [
+    "#2962ff",
+    "#e6a23c",
+    "#9b6dff",
+  ],
+  "kind": "keltner",
+  "lineWidth": 2,
+  "parameters": {
+    "atrPeriod": 10,
+    "multiplier": 2,
+    "period": 20,
+  },
+  "visible": true,
+}
+`;
+
+exports[`完整指标目录 > key-levels 默认参数与曲线颜色数量对应，多个实例不共享可变对象 1`] = `
+{
+  "colors": [
+    "#e84d64",
+    "#109e7c",
+    "#2962ff",
+    "#e6a23c",
+  ],
+  "kind": "key-levels",
+  "lineWidth": 2,
+  "parameters": {
+    "period": "1d",
+  },
+  "visible": true,
+}
+`;
+
+exports[`完整指标目录 > large-order-net-positions 默认参数与曲线颜色数量对应，多个实例不共享可变对象 1`] = `
+{
+  "colors": [
+    "#109e7c",
+    "#e84d64",
+    "#2962ff",
+  ],
+  "kind": "large-order-net-positions",
+  "lineWidth": 2,
+  "parameters": {
+    "rangePercent": 5,
+    "threshold": 100000,
+  },
+  "visible": true,
+}
+`;
+
+exports[`完整指标目录 > large-orders 默认参数与曲线颜色数量对应，多个实例不共享可变对象 1`] = `
+{
+  "colors": [
+    "#109e7c",
+    "#e84d64",
+  ],
+  "kind": "large-orders",
+  "lineWidth": 2,
+  "parameters": {
+    "threshold": 100000,
+  },
+  "visible": true,
+}
+`;
+
+exports[`完整指标目录 > limit-order-heatmap 默认参数与曲线颜色数量对应，多个实例不共享可变对象 1`] = `
+{
+  "colors": [
+    "#109e7c",
+    "#e84d64",
+  ],
+  "kind": "limit-order-heatmap",
+  "lineWidth": 2,
+  "parameters": {
+    "bins": 24,
+    "rangePercent": 5,
+  },
+  "visible": true,
+}
+`;
+
+exports[`完整指标目录 > linreg-channel 默认参数与曲线颜色数量对应，多个实例不共享可变对象 1`] = `
+{
+  "colors": [
+    "#2962ff",
+    "#e6a23c",
+    "#9b6dff",
+  ],
+  "kind": "linreg-channel",
+  "lineWidth": 2,
+  "parameters": {
+    "multiplier": 2,
+    "period": 100,
+  },
+  "visible": true,
+}
+`;
+
+exports[`完整指标目录 > liquidity-heatmap 默认参数与曲线颜色数量对应，多个实例不共享可变对象 1`] = `
+{
+  "colors": [
+    "#109e7c",
+    "#e84d64",
+  ],
+  "kind": "liquidity-heatmap",
+  "lineWidth": 2,
+  "parameters": {
+    "bins": 24,
+    "rangePercent": 5,
+  },
+  "visible": true,
+}
+`;
+
+exports[`完整指标目录 > ma 默认参数与曲线颜色数量对应，多个实例不共享可变对象 1`] = `
+{
+  "colors": [
+    "#e6a23c",
+    "#9b6dff",
+    "#2962ff",
+  ],
+  "kind": "ma",
+  "lineWidth": 2,
+  "parameters": {
+    "period1": 5,
+    "period2": 10,
+    "period3": 20,
+  },
+  "visible": true,
+}
+`;
+
+exports[`完整指标目录 > macd 默认参数与曲线颜色数量对应，多个实例不共享可变对象 1`] = `
+{
+  "colors": [
+    "#2962ff",
+    "#e6a23c",
+    "#109e7c",
+    "#e84d64",
+  ],
+  "kind": "macd",
+  "lineWidth": 2,
+  "parameters": {
+    "fast": 12,
+    "signal": 9,
+    "slow": 26,
+  },
+  "visible": true,
+}
+`;
+
+exports[`完整指标目录 > max-pain 默认参数与曲线颜色数量对应，多个实例不共享可变对象 1`] = `
+{
+  "colors": [
+    "#e6a23c",
+  ],
+  "kind": "max-pain",
+  "lineWidth": 2,
+  "parameters": {
+    "expiryRank": 1,
+  },
+  "visible": true,
+}
+`;
+
+exports[`完整指标目录 > mfi 默认参数与曲线颜色数量对应，多个实例不共享可变对象 1`] = `
+{
+  "colors": [
+    "#9b6dff",
+  ],
+  "kind": "mfi",
+  "lineWidth": 2,
+  "parameters": {
+    "period": 14,
+  },
+  "visible": true,
+}
+`;
+
+exports[`完整指标目录 > mtf-macd 默认参数与曲线颜色数量对应，多个实例不共享可变对象 1`] = `
+{
+  "colors": [
+    "#2962ff",
+    "#e6a23c",
+    "#109e7c",
+    "#e84d64",
+  ],
+  "kind": "mtf-macd",
+  "lineWidth": 2,
+  "parameters": {
+    "fast": 12,
+    "signal": 9,
+    "slow": 26,
+    "timeframe": "1d",
+  },
+  "visible": true,
+}
+`;
+
+exports[`完整指标目录 > mtf-supertrend 默认参数与曲线颜色数量对应，多个实例不共享可变对象 1`] = `
+{
+  "colors": [
+    "#109e7c",
+    "#e84d64",
+  ],
+  "kind": "mtf-supertrend",
+  "lineWidth": 2,
+  "parameters": {
+    "multiplier": 3,
+    "period": 10,
+    "timeframe": "1d",
+  },
+  "visible": true,
+}
+`;
+
+exports[`完整指标目录 > multi-timeframe-structure 默认参数与曲线颜色数量对应，多个实例不共享可变对象 1`] = `
+{
+  "colors": [
+    "#109e7c",
+    "#e84d64",
+    "#8a96a6",
+  ],
+  "kind": "multi-timeframe-structure",
+  "lineWidth": 2,
+  "parameters": {
+    "left": 3,
+    "period1": "1h",
+    "period2": "4h",
+    "period3": "1d",
+    "right": 3,
+  },
+  "visible": true,
+}
+`;
+
+exports[`完整指标目录 > nw-envelope 默认参数与曲线颜色数量对应，多个实例不共享可变对象 1`] = `
+{
+  "colors": [
+    "#2962ff",
+    "#e6a23c",
+    "#9b6dff",
+  ],
+  "kind": "nw-envelope",
+  "lineWidth": 2,
+  "parameters": {
+    "bandwidth": 8,
+    "multiplier": 3,
+    "period": 100,
+  },
+  "visible": true,
+}
+`;
+
+exports[`完整指标目录 > obv 默认参数与曲线颜色数量对应，多个实例不共享可变对象 1`] = `
+{
+  "colors": [
+    "#2962ff",
+  ],
+  "kind": "obv",
+  "lineWidth": 2,
+  "parameters": {},
+  "visible": true,
+}
+`;
+
+exports[`完整指标目录 > opening-range 默认参数与曲线颜色数量对应，多个实例不共享可变对象 1`] = `
+{
+  "colors": [
+    "#e84d64",
+    "#109e7c",
+    "#109e7c",
+    "#e84d64",
+  ],
+  "kind": "opening-range",
+  "lineWidth": 2,
+  "parameters": {
+    "minutes": 60,
+  },
+  "visible": true,
+}
+`;
+
+exports[`完整指标目录 > orderbook-profile 默认参数与曲线颜色数量对应，多个实例不共享可变对象 1`] = `
+{
+  "colors": [
+    "#109e7c",
+    "#e84d64",
+  ],
+  "kind": "orderbook-profile",
+  "lineWidth": 2,
+  "parameters": {
+    "bins": 24,
+    "rangePercent": 5,
+  },
+  "visible": true,
+}
+`;
+
+exports[`完整指标目录 > patterns 默认参数与曲线颜色数量对应，多个实例不共享可变对象 1`] = `
+{
+  "colors": [
+    "#109e7c",
+    "#e84d64",
+    "#8a96a6",
+  ],
+  "kind": "patterns",
+  "lineWidth": 2,
+  "parameters": {
+    "dojiRatio": 0.1,
+    "left": 3,
+    "lookback": 100,
+    "right": 3,
+    "shadowRatio": 2,
+    "tolerance": 1,
+  },
+  "visible": true,
+}
+`;
+
+exports[`完整指标目录 > pivot-supertrend 默认参数与曲线颜色数量对应，多个实例不共享可变对象 1`] = `
+{
+  "colors": [
+    "#2962ff",
+    "#e6a23c",
+    "#109e7c",
+    "#e84d64",
+  ],
+  "kind": "pivot-supertrend",
+  "lineWidth": 2,
+  "parameters": {
+    "atrPeriod": 10,
+    "multiplier": 3,
+    "pivotPeriod": 2,
+  },
+  "visible": true,
+}
+`;
+
+exports[`完整指标目录 > pivots 默认参数与曲线颜色数量对应，多个实例不共享可变对象 1`] = `
+{
+  "colors": [
+    "#e6a23c",
+    "#e84d64",
+    "#109e7c",
+    "#b62740",
+    "#087b5f",
+  ],
+  "kind": "pivots",
+  "lineWidth": 2,
+  "parameters": {
+    "period": "1d",
+  },
+  "visible": true,
+}
+`;
+
+exports[`完整指标目录 > previous-levels 默认参数与曲线颜色数量对应，多个实例不共享可变对象 1`] = `
+{
+  "colors": [
+    "#e84d64",
+    "#109e7c",
+  ],
+  "kind": "previous-levels",
+  "lineWidth": 2,
+  "parameters": {
+    "period": "1d",
+  },
+  "visible": true,
+}
+`;
+
+exports[`完整指标目录 > qqe 默认参数与曲线颜色数量对应，多个实例不共享可变对象 1`] = `
+{
+  "colors": [
+    "#e6a23c",
+    "#e84d64",
+  ],
+  "kind": "qqe",
+  "lineWidth": 2,
+  "parameters": {
+    "multiplier": 4.236,
+    "period": 14,
+    "smoothing": 5,
+  },
+  "visible": true,
+}
+`;
+
+exports[`完整指标目录 > roc 默认参数与曲线颜色数量对应，多个实例不共享可变对象 1`] = `
+{
+  "colors": [
+    "#2962ff",
+  ],
+  "kind": "roc",
+  "lineWidth": 2,
+  "parameters": {
+    "period": 12,
+  },
+  "visible": true,
+}
+`;
+
+exports[`完整指标目录 > rsi 默认参数与曲线颜色数量对应，多个实例不共享可变对象 1`] = `
+{
+  "colors": [
+    "#9b6dff",
+  ],
+  "kind": "rsi",
+  "lineWidth": 2,
+  "parameters": {
+    "period": 14,
+  },
+  "visible": true,
+}
+`;
+
+exports[`完整指标目录 > sar 默认参数与曲线颜色数量对应，多个实例不共享可变对象 1`] = `
+{
+  "colors": [
+    "#2962ff",
+  ],
+  "kind": "sar",
+  "lineWidth": 2,
+  "parameters": {
+    "maximum": 0.2,
+    "start": 0.02,
+    "step": 0.02,
+  },
+  "visible": true,
+}
+`;
+
+exports[`完整指标目录 > skdj 默认参数与曲线颜色数量对应，多个实例不共享可变对象 1`] = `
+{
+  "colors": [
+    "#2962ff",
+    "#e6a23c",
+  ],
+  "kind": "skdj",
+  "lineWidth": 2,
+  "parameters": {
+    "period": 9,
+    "smooth": 3,
+  },
+  "visible": true,
+}
+`;
+
+exports[`完整指标目录 > sma 默认参数与曲线颜色数量对应，多个实例不共享可变对象 1`] = `
+{
+  "colors": [
+    "#2962ff",
+  ],
+  "kind": "sma",
+  "lineWidth": 2,
+  "parameters": {
+    "period": 20,
+  },
+  "visible": true,
+}
+`;
+
+exports[`完整指标目录 > smi-ergodic 默认参数与曲线颜色数量对应，多个实例不共享可变对象 1`] = `
+{
+  "colors": [
+    "#2962ff",
+    "#e6a23c",
+    "#8a96a6",
+  ],
+  "kind": "smi-ergodic",
+  "lineWidth": 2,
+  "parameters": {
+    "fast": 5,
+    "signal": 5,
+    "slow": 20,
+  },
+  "visible": true,
+}
+`;
+
+exports[`完整指标目录 > smt-divergence 默认参数与曲线颜色数量对应，多个实例不共享可变对象 1`] = `
+{
+  "colors": [
+    "#109e7c",
+    "#e84d64",
+  ],
+  "kind": "smt-divergence",
+  "lineWidth": 2,
+  "parameters": {
+    "left": 3,
+    "maxSeparation": 60,
+    "minSeparation": 5,
+    "peerSymbol": "ETHUSDT",
+    "right": 3,
+  },
+  "visible": true,
+}
+`;
+
+exports[`完整指标目录 > spot-net-inflow 默认参数与曲线颜色数量对应，多个实例不共享可变对象 1`] = `
+{
+  "colors": [
+    "#109e7c",
+    "#e84d64",
+  ],
+  "kind": "spot-net-inflow",
+  "lineWidth": 2,
+  "parameters": {},
+  "visible": true,
+}
+`;
+
+exports[`完整指标目录 > squeeze 默认参数与曲线颜色数量对应，多个实例不共享可变对象 1`] = `
+{
+  "colors": [
+    "#2ecc71",
+    "#188c52",
+    "#ef5350",
+    "#a32f3e",
+    "#222222",
+    "#aaaaaa",
+    "#2962ff",
+  ],
+  "kind": "squeeze",
+  "lineWidth": 2,
+  "parameters": {
+    "kcMultiplier": 1.5,
+    "kcPeriod": 20,
+    "multiplier": 2,
+    "period": 20,
+  },
+  "visible": true,
+}
+`;
+
+exports[`完整指标目录 > stoch-rsi 默认参数与曲线颜色数量对应，多个实例不共享可变对象 1`] = `
+{
+  "colors": [
+    "#2962ff",
+    "#e6a23c",
+  ],
+  "kind": "stoch-rsi",
+  "lineWidth": 2,
+  "parameters": {
+    "d": 3,
+    "k": 3,
+    "period": 14,
+    "stochPeriod": 14,
+  },
+  "visible": true,
+}
+`;
+
+exports[`完整指标目录 > supertrend 默认参数与曲线颜色数量对应，多个实例不共享可变对象 1`] = `
+{
+  "colors": [
+    "#109e7c",
+  ],
+  "kind": "supertrend",
+  "lineWidth": 2,
+  "parameters": {
+    "multiplier": 3,
+    "period": 10,
+  },
+  "visible": true,
+}
+`;
+
+exports[`完整指标目录 > support-resistance 默认参数与曲线颜色数量对应，多个实例不共享可变对象 1`] = `
+{
+  "colors": [
+    "#109e7c",
+    "#e84d64",
+  ],
+  "kind": "support-resistance",
+  "lineWidth": 2,
+  "parameters": {
+    "atrPeriod": 14,
+    "left": 3,
+    "multiplier": 0.5,
+    "right": 3,
+  },
+  "visible": true,
+}
+`;
+
+exports[`完整指标目录 > sweep-reversal 默认参数与曲线颜色数量对应，多个实例不共享可变对象 1`] = `
+{
+  "colors": [
+    "#109e7c",
+    "#e84d64",
+  ],
+  "kind": "sweep-reversal",
+  "lineWidth": 2,
+  "parameters": {
+    "left": 3,
+    "right": 3,
+  },
+  "visible": true,
+}
+`;
+
+exports[`完整指标目录 > swing-volume-profile 默认参数与曲线颜色数量对应，多个实例不共享可变对象 1`] = `
+{
+  "colors": [
+    "#109e7c",
+    "#e84d64",
+    "#e6a23c",
+  ],
+  "kind": "swing-volume-profile",
+  "lineWidth": 2,
+  "parameters": {
+    "bars": 8,
+    "bins": 24,
+    "left": 3,
+    "right": 3,
+  },
+  "visible": true,
+}
+`;
+
+exports[`完整指标目录 > tma 默认参数与曲线颜色数量对应，多个实例不共享可变对象 1`] = `
+{
+  "colors": [
+    "#9b6dff",
+  ],
+  "kind": "tma",
+  "lineWidth": 2,
+  "parameters": {
+    "period": 20,
+  },
+  "visible": true,
+}
+`;
+
+exports[`完整指标目录 > tpo 默认参数与曲线颜色数量对应，多个实例不共享可变对象 1`] = `
+{
+  "colors": [
+    "#2962ff",
+  ],
+  "kind": "tpo",
+  "lineWidth": 2,
+  "parameters": {
+    "bars": 8,
+    "bins": 24,
+    "sessionMinutes": 30,
+  },
+  "visible": true,
+}
+`;
+
+exports[`完整指标目录 > trendline-breakout 默认参数与曲线颜色数量对应，多个实例不共享可变对象 1`] = `
+{
+  "colors": [
+    "#109e7c",
+    "#e84d64",
+    "#109e7c",
+    "#e84d64",
+  ],
+  "kind": "trendline-breakout",
+  "lineWidth": 2,
+  "parameters": {
+    "left": 3,
+    "right": 3,
+  },
+  "visible": true,
+}
+`;
+
+exports[`完整指标目录 > ut-bot 默认参数与曲线颜色数量对应，多个实例不共享可变对象 1`] = `
+{
+  "colors": [
+    "#2962ff",
+    "#109e7c",
+    "#e84d64",
+  ],
+  "kind": "ut-bot",
+  "lineWidth": 2,
+  "parameters": {
+    "multiplier": 1,
+    "period": 10,
+  },
+  "visible": true,
+}
+`;
+
+exports[`完整指标目录 > vfi 默认参数与曲线颜色数量对应，多个实例不共享可变对象 1`] = `
+{
+  "colors": [
+    "#109e7c",
+    "#e6a23c",
+    "#8a96a6",
+  ],
+  "kind": "vfi",
+  "lineWidth": 2,
+  "parameters": {
+    "coefficient": 0.2,
+    "period": 130,
+    "signal": 5,
+    "volumeMultiplier": 2.5,
+  },
+  "visible": true,
+}
+`;
+
+exports[`完整指标目录 > vix-fix 默认参数与曲线颜色数量对应，多个实例不共享可变对象 1`] = `
+{
+  "colors": [
+    "#8a96a6",
+    "#109e7c",
+    "#29b6c8",
+    "#e6a23c",
+  ],
+  "kind": "vix-fix",
+  "lineWidth": 2,
+  "parameters": {
+    "bandPeriod": 20,
+    "multiplier": 2,
+    "percentile": 0.85,
+    "period": 22,
+    "rangePeriod": 50,
+  },
+  "visible": true,
+}
+`;
+
+exports[`完整指标目录 > volume 默认参数与曲线颜色数量对应，多个实例不共享可变对象 1`] = `
+{
+  "colors": [
+    "#109e7c",
+    "#e84d64",
+  ],
+  "kind": "volume",
+  "lineWidth": 2,
+  "parameters": {},
+  "visible": true,
+}
+`;
+
+exports[`完整指标目录 > volume-ratio 默认参数与曲线颜色数量对应，多个实例不共享可变对象 1`] = `
+{
+  "colors": [
+    "#9b6dff",
+  ],
+  "kind": "volume-ratio",
+  "lineWidth": 2,
+  "parameters": {
+    "period": 20,
+  },
+  "visible": true,
+}
+`;
+
+exports[`完整指标目录 > vwap 默认参数与曲线颜色数量对应，多个实例不共享可变对象 1`] = `
+{
+  "colors": [
+    "#e6a23c",
+  ],
+  "kind": "vwap",
+  "lineWidth": 2,
+  "parameters": {},
+  "visible": true,
+}
+`;
+
+exports[`完整指标目录 > wavetrend 默认参数与曲线颜色数量对应，多个实例不共享可变对象 1`] = `
+{
+  "colors": [
+    "#109e7c",
+    "#e84d64",
+    "#2962ff",
+  ],
+  "kind": "wavetrend",
+  "lineWidth": 2,
+  "parameters": {
+    "average": 21,
+    "channel": 10,
+    "signal": 4,
+  },
+  "visible": true,
+}
+`;
+
+exports[`完整指标目录 > wr 默认参数与曲线颜色数量对应，多个实例不共享可变对象 1`] = `
+{
+  "colors": [
+    "#e6a23c",
+  ],
+  "kind": "wr",
+  "lineWidth": 2,
+  "parameters": {
+    "period": 14,
+  },
+  "visible": true,
+}
+`;
+
+exports[`完整指标目录 > 保留50特色和51经典，75项可用且每项未开放原因明确 1`] = `
+[
+  {
+    "algorithmVersion": null,
+    "aliases": [],
+    "availability": "rules",
+    "category": "featured",
+    "description": null,
+    "id": "smc",
+    "kind": null,
+    "name": "SMC结构",
+    "placement": null,
+    "reason": "摆动点、突破、订单块及确认时刻的本地规则尚待定义。",
+  },
+  {
+    "algorithmVersion": 1,
+    "aliases": [],
+    "availability": "available",
+    "category": "featured",
+    "description": "限定回看窗口内的真实逐笔成交价格分桶与回归；波段采用已确认摆动点，缺完整成交时留白。",
+    "id": "swing-volume-profile",
+    "kind": "swing-volume-profile",
+    "name": "波段成交量分布与回归",
+    "placement": "overlay",
+    "reason": null,
+  },
+  {
+    "algorithmVersion": 1,
+    "aliases": [],
+    "availability": "available",
+    "category": "featured",
+    "description": "价格穿过已确认结构水平后收盘收回的本地组合；不代表识别订单簿中的真实扫单。",
+    "id": "sweep-reversal",
+    "kind": "sweep-reversal",
+    "name": "扫单反转组合",
+    "placement": "overlay",
+    "reason": null,
+  },
+  {
+    "algorithmVersion": 1,
+    "aliases": [],
+    "availability": "available",
+    "category": "featured",
+    "description": "三个独立真实来源周期，只投影已收盘确认的摆动结构；加载或失败不会伪装成震荡状态。",
+    "id": "multi-timeframe-structure",
+    "kind": "multi-timeframe-structure",
+    "name": "多周期结构面板",
+    "placement": "overlay",
+    "reason": null,
+  },
+  {
+    "algorithmVersion": null,
+    "aliases": [],
+    "availability": "rules",
+    "category": "featured",
+    "description": null,
+    "id": "ict",
+    "kind": null,
+    "name": "ICT交易结构",
+    "placement": null,
+    "reason": "结构组合、识别条件及确认时刻尚待定义。",
+  },
+  {
+    "algorithmVersion": null,
+    "aliases": [],
+    "availability": "rules",
+    "category": "featured",
+    "description": null,
+    "id": "wyckoff",
+    "kind": null,
+    "name": "Wyckoff结构",
+    "placement": null,
+    "reason": "价格与成交量的阶段识别规则尚待定义。",
+  },
+  {
+    "algorithmVersion": null,
+    "aliases": [],
+    "availability": "rules",
+    "category": "featured",
+    "description": null,
+    "id": "harmonics",
+    "kind": null,
+    "name": "自动谐波",
+    "placement": null,
+    "reason": "摆动确认、形态比例与容差规则尚待定义。",
+  },
+  {
+    "algorithmVersion": 1,
+    "aliases": [],
+    "availability": "available",
+    "category": "featured",
+    "description": "首版七类：看涨吞没、看跌吞没、十字星、锤子线、流星线、双顶、双底；双顶底需右侧确认及颈线突破。",
+    "id": "patterns",
+    "kind": "patterns",
+    "name": "形态识别",
+    "placement": "overlay",
+    "reason": null,
+  },
+  {
+    "algorithmVersion": null,
+    "aliases": [],
+    "availability": "rules",
+    "category": "featured",
+    "description": null,
+    "id": "chan",
+    "kind": null,
+    "name": "缠论分析",
+    "placement": null,
+    "reason": "K线包含关系、笔、线段与中枢口径尚待定义。",
+  },
+  {
+    "algorithmVersion": 1,
+    "aliases": [],
+    "availability": "available",
+    "category": "featured",
+    "description": "本地HH/HL与LH/LL摆动结构状态，不包含完整道氏理论中的跨指数相互确认。",
+    "id": "dow",
+    "kind": "dow",
+    "name": "道氏趋势",
+    "placement": "overlay",
+    "reason": null,
+  },
+  {
+    "algorithmVersion": 1,
+    "aliases": [],
+    "availability": "available",
+    "category": "featured",
+    "description": "真实聚合成交按基础柱、价位和主动方向分桶；不能将K线涨跌推测为主动成交方向。",
+    "id": "footprint",
+    "kind": "footprint",
+    "name": "订单流足迹图",
+    "placement": "overlay",
+    "reason": null,
+  },
+  {
+    "algorithmVersion": 1,
+    "aliases": [],
+    "availability": "available",
+    "category": "featured",
+    "description": "真实聚合成交的主动买入量、主动卖出量与Delta；只展示已完整覆盖窗口的统计。",
+    "id": "footprint-statistics",
+    "kind": "footprint-statistics",
+    "name": "足迹图统计",
+    "placement": "pane",
+    "reason": null,
+  },
+  {
+    "algorithmVersion": 1,
+    "aliases": [],
+    "availability": "available",
+    "category": "featured",
+    "description": null,
+    "id": "supertrend",
+    "kind": "supertrend",
+    "name": "超级趋势",
+    "placement": "overlay",
+    "reason": null,
+  },
+  {
+    "algorithmVersion": 1,
+    "aliases": [
+      "主力大额挂单",
+    ],
+    "availability": "available",
+    "category": "featured",
+    "description": "当前公开盘口按报价币金额门槛筛选的大额买卖挂单。",
+    "id": "large-orders",
+    "kind": "large-orders",
+    "name": "大额挂单",
+    "placement": "overlay",
+    "reason": null,
+  },
+  {
+    "algorithmVersion": null,
+    "aliases": [],
+    "availability": "data",
+    "category": "featured",
+    "description": null,
+    "id": "daily-position-profile",
+    "kind": null,
+    "name": "每日主力筹码分布图",
+    "placement": null,
+    "reason": "需要逐笔采集和分布模型；成交分布不能视作真实持仓分布。",
+  },
+  {
+    "algorithmVersion": null,
+    "aliases": [],
+    "availability": "data",
+    "category": "featured",
+    "description": null,
+    "id": "position-profile",
+    "kind": null,
+    "name": "主力筹码分布图",
+    "placement": null,
+    "reason": "需要逐笔采集、分布模型、锚定区间与衰减规则。",
+  },
+  {
+    "algorithmVersion": 1,
+    "aliases": [],
+    "availability": "available",
+    "category": "featured",
+    "description": "仅USD-M：真实主动买卖成交额差，不是账户充值、提现或实际资金净流入。",
+    "id": "futures-net-inflow",
+    "kind": "futures-net-inflow",
+    "name": "资金净流入(合约)",
+    "placement": "pane",
+    "reason": null,
+  },
+  {
+    "algorithmVersion": 1,
+    "aliases": [
+      "资金净流入(现货)",
+    ],
+    "availability": "available",
+    "category": "featured",
+    "description": "币安现货主动买入成交额减主动卖出成交额，保留真实报价币单位。",
+    "id": "spot-net-inflow",
+    "kind": "spot-net-inflow",
+    "name": "现货主动买卖成交额差",
+    "placement": "pane",
+    "reason": null,
+  },
+  {
+    "algorithmVersion": null,
+    "aliases": [],
+    "availability": "data",
+    "category": "featured",
+    "description": null,
+    "id": "oi-delta-profile",
+    "kind": null,
+    "name": "持仓 Delta 分布图",
+    "placement": null,
+    "reason": "需要OI与逐笔采集，价位归因模型尚待定义。",
+  },
+  {
+    "algorithmVersion": 1,
+    "aliases": [],
+    "availability": "available",
+    "category": "featured",
+    "description": "逐笔成交访问价格桶与时间桶的次数，不是完整报价停留时间；必须有完整成交窗口。",
+    "id": "tpo",
+    "kind": "tpo",
+    "name": "TPO",
+    "placement": "overlay",
+    "reason": null,
+  },
+  {
+    "algorithmVersion": 1,
+    "aliases": [],
+    "availability": "available",
+    "category": "featured",
+    "description": "当前公开盘口价位挂单量分布，买卖档位与真实单位分别展示。",
+    "id": "orderbook-profile",
+    "kind": "orderbook-profile",
+    "name": "盘口挂单分布",
+    "placement": "overlay",
+    "reason": null,
+  },
+  {
+    "algorithmVersion": 1,
+    "aliases": [
+      "流动性热图",
+    ],
+    "availability": "available",
+    "category": "featured",
+    "description": "从本地采集起点开始的公开盘口采样热图，保留真实采样时间和采样间隙。",
+    "id": "liquidity-heatmap",
+    "kind": "liquidity-heatmap",
+    "name": "盘口采样热图",
+    "placement": "overlay",
+    "reason": null,
+  },
+  {
+    "algorithmVersion": 1,
+    "aliases": [
+      "限价单数量热力(现价深度)",
+    ],
+    "availability": "available",
+    "category": "featured",
+    "description": "当前公开盘口价位的聚合挂单量热力，数值表示档位挂单量。",
+    "id": "limit-order-heatmap",
+    "kind": "limit-order-heatmap",
+    "name": "挂单量热力",
+    "placement": "overlay",
+    "reason": null,
+  },
+  {
+    "algorithmVersion": null,
+    "aliases": [],
+    "availability": "data",
+    "category": "featured",
+    "description": null,
+    "id": "oi-cvd-map",
+    "kind": null,
+    "name": "OI/CVD 流动性地图",
+    "placement": null,
+    "reason": "需要OI和主动买卖采集，并明确组合及价位映射模型。",
+  },
+  {
+    "algorithmVersion": null,
+    "aliases": [],
+    "availability": "data",
+    "category": "featured",
+    "description": null,
+    "id": "liquidation-heatmap",
+    "kind": null,
+    "name": "清算热图",
+    "placement": null,
+    "reason": "需要外部模型或明确的自定义估算；公开行情不能还原CoinAnk清算模型。",
+  },
+  {
+    "algorithmVersion": null,
+    "aliases": [],
+    "availability": "data",
+    "category": "featured",
+    "description": null,
+    "id": "liquidation-map",
+    "kind": null,
+    "name": "爆仓清算地图",
+    "placement": null,
+    "reason": "需要外部模型或强平事件采集，并区分预测清算价与已发生强平。",
+  },
+  {
+    "algorithmVersion": null,
+    "aliases": [],
+    "availability": "data",
+    "category": "featured",
+    "description": null,
+    "id": "historical-liquidations",
+    "kind": null,
+    "name": "历史爆仓分布图",
+    "placement": null,
+    "reason": "需要持续采集强平事件，并记录流完整性与可查询起点。",
+  },
+  {
+    "algorithmVersion": 1,
+    "aliases": [],
+    "availability": "available",
+    "category": "featured",
+    "description": null,
+    "id": "vwap",
+    "kind": "vwap",
+    "name": "VWAP",
+    "placement": "overlay",
+    "reason": null,
+  },
+  {
+    "algorithmVersion": null,
+    "aliases": [],
+    "availability": "data",
+    "category": "featured",
+    "description": null,
+    "id": "liquidation-levels",
+    "kind": null,
+    "name": "清算水平",
+    "placement": null,
+    "reason": "需要估算模型或外部数据；公开行情不包含全部账户的未来强平价。",
+  },
+  {
+    "algorithmVersion": 1,
+    "aliases": [
+      "最大痛点",
+    ],
+    "availability": "available",
+    "category": "featured",
+    "description": "第N个未来到期日的完整期权链与OI快照下，计算最小总内在赔付价；不预测到期现价、不补造历史。",
+    "id": "max-pain",
+    "kind": "max-pain",
+    "name": "币安期权最大痛点",
+    "placement": "overlay",
+    "reason": null,
+  },
+  {
+    "algorithmVersion": null,
+    "aliases": [],
+    "availability": "rules",
+    "category": "featured",
+    "description": null,
+    "id": "galton-profile",
+    "kind": null,
+    "name": "Galton 成交量分布",
+    "placement": null,
+    "reason": "分布模型尚待定义；真实价位成交量还需要逐笔成交采集。",
+  },
+  {
+    "algorithmVersion": null,
+    "aliases": [],
+    "availability": "rules",
+    "category": "featured",
+    "description": null,
+    "id": "net-long",
+    "kind": null,
+    "name": "净多头",
+    "placement": null,
+    "reason": "方向拆分模型尚待定义，公开OI和CVD不能唯一确定净多头。",
+  },
+  {
+    "algorithmVersion": null,
+    "aliases": [],
+    "availability": "rules",
+    "category": "featured",
+    "description": null,
+    "id": "net-short",
+    "kind": null,
+    "name": "净空头",
+    "placement": null,
+    "reason": "方向拆分模型尚待定义，公开OI和CVD不能唯一确定净空头。",
+  },
+  {
+    "algorithmVersion": 1,
+    "aliases": [
+      "大额挂单净多头&净空头",
+    ],
+    "availability": "available",
+    "category": "featured",
+    "description": "当前盘口中达到金额门槛的大额买单金额减大额卖单金额。",
+    "id": "large-order-net-positions",
+    "kind": "large-order-net-positions",
+    "name": "大额买卖挂单差",
+    "placement": "pane",
+    "reason": null,
+  },
+  {
+    "algorithmVersion": 1,
+    "aliases": [],
+    "availability": "available",
+    "category": "featured",
+    "description": "展示前一完整UTC日、周或月的高低收盘，以及P=(高+低+收)/3；不包含主观关键程度评分。",
+    "id": "key-levels",
+    "kind": "key-levels",
+    "name": "关键水平线",
+    "placement": "overlay",
+    "reason": null,
+  },
+  {
+    "algorithmVersion": null,
+    "aliases": [],
+    "availability": "data",
+    "category": "featured",
+    "description": null,
+    "id": "hyperliquid-whales",
+    "kind": null,
+    "name": "Hyperliquid鲸鱼仓位",
+    "placement": null,
+    "reason": "需要Hyperliquid外部数据，本轮仅接入币安公开合约数据。",
+  },
+  {
+    "algorithmVersion": 1,
+    "aliases": [],
+    "availability": "available",
+    "category": "featured",
+    "description": "仅USD-M：真实主动成交量Delta按UTC日锚累计，再与已确认价格枢轴比较；缺主动量时留白。",
+    "id": "cvd-divergence",
+    "kind": "cvd-divergence",
+    "name": "CVD背离共振",
+    "placement": "pane",
+    "reason": null,
+  },
+  {
+    "algorithmVersion": 1,
+    "aliases": [],
+    "availability": "available",
+    "category": "featured",
+    "description": null,
+    "id": "fvg",
+    "kind": "fvg",
+    "name": "FVG（公允价值缺口）",
+    "placement": "overlay",
+    "reason": null,
+  },
+  {
+    "algorithmVersion": 1,
+    "aliases": [],
+    "availability": "available",
+    "category": "featured",
+    "description": "本地收盘价与ATR追踪版本，使用普通K线，不使用Heikin Ashi；收盘穿越后产生信号。",
+    "id": "ut-bot",
+    "kind": "ut-bot",
+    "name": "UT Bot",
+    "placement": "overlay",
+    "reason": null,
+  },
+  {
+    "algorithmVersion": 1,
+    "aliases": [],
+    "availability": "available",
+    "category": "featured",
+    "description": null,
+    "id": "chandelier",
+    "kind": "chandelier",
+    "name": "吊灯止损",
+    "placement": "overlay",
+    "reason": null,
+  },
+  {
+    "algorithmVersion": 1,
+    "aliases": [],
+    "availability": "available",
+    "category": "featured",
+    "description": "已确认摆动点形成固定ATR价格带，强度为同侧已确认摆动点触碰次数；收盘突破使区域失效。",
+    "id": "support-resistance",
+    "kind": "support-resistance",
+    "name": "支撑阻力区域与强度",
+    "placement": "overlay",
+    "reason": null,
+  },
+  {
+    "algorithmVersion": 1,
+    "aliases": [],
+    "availability": "available",
+    "category": "featured",
+    "description": "首版识别RSI常规顶底背离；使用已确认价格枢轴，第二枢轴右侧确认时发布。",
+    "id": "indicator-divergence",
+    "kind": "indicator-divergence",
+    "name": "指标背离",
+    "placement": "overlay",
+    "reason": null,
+  },
+  {
+    "algorithmVersion": 1,
+    "aliases": [],
+    "availability": "available",
+    "category": "featured",
+    "description": "本地ATR趋势版本，可选择MFI或RSI方向分支；种子与交叉确认规则明确，与参考站变体可能不同。",
+    "id": "alphatrend",
+    "kind": "alphatrend",
+    "name": "AlphaTrend",
+    "placement": "overlay",
+    "reason": null,
+  },
+  {
+    "algorithmVersion": 1,
+    "aliases": [],
+    "availability": "available",
+    "category": "featured",
+    "description": "采用UTC 00:00起首N分钟高低区间；区间完整后冻结，缺午夜数据或周期不能整除时留白。",
+    "id": "opening-range",
+    "kind": "opening-range",
+    "name": "开盘区间突破",
+    "placement": "overlay",
+    "reason": null,
+  },
+  {
+    "algorithmVersion": 1,
+    "aliases": [],
+    "availability": "available",
+    "category": "featured",
+    "description": "本地已确认枢轴与ATR趋势版本；枢轴右侧确认后才进入中心递推，不回写此前信号。",
+    "id": "pivot-supertrend",
+    "kind": "pivot-supertrend",
+    "name": "枢轴超级趋势",
+    "placement": "overlay",
+    "reason": null,
+  },
+  {
+    "algorithmVersion": 1,
+    "aliases": [],
+    "availability": "available",
+    "category": "featured",
+    "description": "本地公开HalfTrend变体，采用摆幅回看和ATR通道；只在确认柱发布转向信号。",
+    "id": "halftrend",
+    "kind": "halftrend",
+    "name": "HalfTrend",
+    "placement": "overlay",
+    "reason": null,
+  },
+  {
+    "algorithmVersion": 1,
+    "aliases": [],
+    "availability": "available",
+    "category": "featured",
+    "description": null,
+    "id": "previous-levels",
+    "kind": "previous-levels",
+    "name": "前高前低",
+    "placement": "overlay",
+    "reason": null,
+  },
+  {
+    "algorithmVersion": 1,
+    "aliases": [],
+    "availability": "available",
+    "category": "featured",
+    "description": "连接已确认的上升低点或下降高点，按同一已知趋势线的收盘穿越产生信号。",
+    "id": "trendline-breakout",
+    "kind": "trendline-breakout",
+    "name": "趋势线突破",
+    "placement": "overlay",
+    "reason": null,
+  },
+  {
+    "algorithmVersion": 1,
+    "aliases": [],
+    "availability": "available",
+    "category": "featured",
+    "description": null,
+    "id": "higher-candles",
+    "kind": "higher-candles",
+    "name": "高周期K线",
+    "placement": "overlay",
+    "reason": null,
+  },
+  {
+    "algorithmVersion": 1,
+    "aliases": [],
+    "availability": "available",
+    "category": "featured",
+    "description": "两个USDⓈ-M合约的真实同步K线，已确认主合约新高低与参考合约不同步的本地SMT变体。",
+    "id": "smt-divergence",
+    "kind": "smt-divergence",
+    "name": "SMT背离",
+    "placement": "overlay",
+    "reason": null,
+  },
+  {
+    "algorithmVersion": null,
+    "aliases": [],
+    "availability": "rules",
+    "category": "classic",
+    "description": null,
+    "id": "td",
+    "kind": null,
+    "name": "TD",
+    "placement": null,
+    "reason": "Setup、Countdown、取消条件与显示规则尚待定义，不能将简单计数称作完整TD。",
+  },
+  {
+    "algorithmVersion": 1,
+    "aliases": [],
+    "availability": "available",
+    "category": "classic",
+    "description": null,
+    "id": "volume",
+    "kind": "volume",
+    "name": "成交量",
+    "placement": "pane",
+    "reason": null,
+  },
+  {
+    "algorithmVersion": 1,
+    "aliases": [],
+    "availability": "available",
+    "category": "classic",
+    "description": null,
+    "id": "macd",
+    "kind": "macd",
+    "name": "MACD",
+    "placement": "pane",
+    "reason": null,
+  },
+  {
+    "algorithmVersion": 1,
+    "aliases": [],
+    "availability": "available",
+    "category": "classic",
+    "description": null,
+    "id": "ma",
+    "kind": "ma",
+    "name": "MA",
+    "placement": "overlay",
+    "reason": null,
+  },
+  {
+    "algorithmVersion": 1,
+    "aliases": [],
+    "availability": "available",
+    "category": "classic",
+    "description": null,
+    "id": "ema",
+    "kind": "ema",
+    "name": "EMA",
+    "placement": "overlay",
+    "reason": null,
+  },
+  {
+    "algorithmVersion": 1,
+    "aliases": [],
+    "availability": "available",
+    "category": "classic",
+    "description": null,
+    "id": "boll",
+    "kind": "boll",
+    "name": "BOLL",
+    "placement": "overlay",
+    "reason": null,
+  },
+  {
+    "algorithmVersion": 1,
+    "aliases": [],
+    "availability": "available",
+    "category": "classic",
+    "description": null,
+    "id": "kdj",
+    "kind": "kdj",
+    "name": "KDJ",
+    "placement": "pane",
+    "reason": null,
+  },
+  {
+    "algorithmVersion": 1,
+    "aliases": [],
+    "availability": "available",
+    "category": "classic",
+    "description": null,
+    "id": "rsi",
+    "kind": "rsi",
+    "name": "RSI",
+    "placement": "pane",
+    "reason": null,
+  },
+  {
+    "algorithmVersion": 1,
+    "aliases": [],
+    "availability": "available",
+    "category": "classic",
+    "description": null,
+    "id": "atr",
+    "kind": "atr",
+    "name": "ATR",
+    "placement": "pane",
+    "reason": null,
+  },
+  {
+    "algorithmVersion": 1,
+    "aliases": [],
+    "availability": "available",
+    "category": "classic",
+    "description": null,
+    "id": "obv",
+    "kind": "obv",
+    "name": "OBV",
+    "placement": "pane",
+    "reason": null,
+  },
+  {
+    "algorithmVersion": 1,
+    "aliases": [],
+    "availability": "available",
+    "category": "classic",
+    "description": null,
+    "id": "bbi",
+    "kind": "bbi",
+    "name": "多空指数(BBI)",
+    "placement": "overlay",
+    "reason": null,
+  },
+  {
+    "algorithmVersion": 1,
+    "aliases": [],
+    "availability": "available",
+    "category": "classic",
+    "description": null,
+    "id": "hma",
+    "kind": "hma",
+    "name": "赫尔移动平均线(HMA)",
+    "placement": "overlay",
+    "reason": null,
+  },
+  {
+    "algorithmVersion": 1,
+    "aliases": [],
+    "availability": "available",
+    "category": "classic",
+    "description": null,
+    "id": "gmma",
+    "kind": "gmma",
+    "name": "顾比复合均线(GMMA)",
+    "placement": "overlay",
+    "reason": null,
+  },
+  {
+    "algorithmVersion": 1,
+    "aliases": [],
+    "availability": "available",
+    "category": "classic",
+    "description": "采用简单移动平均；不使用国内行情公式中的递归SMA变体。",
+    "id": "sma",
+    "kind": "sma",
+    "name": "简单移动平均线(SMA)",
+    "placement": "overlay",
+    "reason": null,
+  },
+  {
+    "algorithmVersion": 1,
+    "aliases": [],
+    "availability": "available",
+    "category": "classic",
+    "description": null,
+    "id": "cci",
+    "kind": "cci",
+    "name": "顺势指标(CCI)",
+    "placement": "pane",
+    "reason": null,
+  },
+  {
+    "algorithmVersion": 1,
+    "aliases": [],
+    "availability": "available",
+    "category": "classic",
+    "description": null,
+    "id": "mfi",
+    "kind": "mfi",
+    "name": "资金流量指标(MFI)",
+    "placement": "pane",
+    "reason": null,
+  },
+  {
+    "algorithmVersion": 1,
+    "aliases": [],
+    "availability": "available",
+    "category": "classic",
+    "description": null,
+    "id": "wr",
+    "kind": "wr",
+    "name": "威廉指标(WR)",
+    "placement": "pane",
+    "reason": null,
+  },
+  {
+    "algorithmVersion": 1,
+    "aliases": [],
+    "availability": "available",
+    "category": "classic",
+    "description": null,
+    "id": "dmi",
+    "kind": "dmi",
+    "name": "趋向指标(DMI)",
+    "placement": "pane",
+    "reason": null,
+  },
+  {
+    "algorithmVersion": 1,
+    "aliases": [],
+    "availability": "available",
+    "category": "classic",
+    "description": null,
+    "id": "stoch-rsi",
+    "kind": "stoch-rsi",
+    "name": "随机相对强弱指标(STOCH RSI)",
+    "placement": "pane",
+    "reason": null,
+  },
+  {
+    "algorithmVersion": 1,
+    "aliases": [],
+    "availability": "available",
+    "category": "classic",
+    "description": null,
+    "id": "skdj",
+    "kind": "skdj",
+    "name": "慢速随机指标(SKDJ)",
+    "placement": "pane",
+    "reason": null,
+  },
+  {
+    "algorithmVersion": 1,
+    "aliases": [],
+    "availability": "available",
+    "category": "classic",
+    "description": null,
+    "id": "atr-channel",
+    "kind": "atr-channel",
+    "name": "ATR通道",
+    "placement": "overlay",
+    "reason": null,
+  },
+  {
+    "algorithmVersion": null,
+    "aliases": [],
+    "availability": "rules",
+    "category": "classic",
+    "description": null,
+    "id": "zigzag",
+    "kind": null,
+    "name": "ZigZag波段",
+    "placement": null,
+    "reason": "偏离阈值、回撤尺度与末端重绘规则尚待定义，需要明确摆动点确认时刻。",
+  },
+  {
+    "algorithmVersion": null,
+    "aliases": [],
+    "availability": "rules",
+    "category": "classic",
+    "description": null,
+    "id": "intraday-breakout",
+    "kind": null,
+    "name": "日内突破线",
+    "placement": null,
+    "reason": "交易日时区、基准区间、突破阈值和确认规则尚待定义。",
+  },
+  {
+    "algorithmVersion": null,
+    "aliases": [],
+    "availability": "rules",
+    "category": "classic",
+    "description": null,
+    "id": "multi-confirmation",
+    "kind": null,
+    "name": "多指标确认系统",
+    "placement": null,
+    "reason": "参与指标、组合权重、触发条件与信号失效规则尚待定义。",
+  },
+  {
+    "algorithmVersion": null,
+    "aliases": [],
+    "availability": "rules",
+    "category": "classic",
+    "description": null,
+    "id": "bs-channel",
+    "kind": null,
+    "name": "BS波动率通道",
+    "placement": null,
+    "reason": "通道中心、波动率口径与买卖标记规则尚待定义，名称不能唯一确定算法。",
+  },
+  {
+    "algorithmVersion": 1,
+    "aliases": [],
+    "availability": "available",
+    "category": "classic",
+    "description": "采用只使用当前及过去K线的因果核平滑包络，已收盘历史不回写；与对称重绘版本不同。",
+    "id": "nw-envelope",
+    "kind": "nw-envelope",
+    "name": "纳达拉亚-沃森包络",
+    "placement": "overlay",
+    "reason": null,
+  },
+  {
+    "algorithmVersion": null,
+    "aliases": [],
+    "availability": "rules",
+    "category": "classic",
+    "description": null,
+    "id": "grid",
+    "kind": null,
+    "name": "网格可视化",
+    "placement": null,
+    "reason": "价格上下限、等差或等比网格及锚点更新规则尚待定义。",
+  },
+  {
+    "algorithmVersion": 1,
+    "aliases": [],
+    "availability": "available",
+    "category": "classic",
+    "description": null,
+    "id": "mtf-supertrend",
+    "kind": "mtf-supertrend",
+    "name": "多周期超级趋势",
+    "placement": "overlay",
+    "reason": null,
+  },
+  {
+    "algorithmVersion": 1,
+    "aliases": [],
+    "availability": "available",
+    "category": "classic",
+    "description": null,
+    "id": "keltner",
+    "kind": "keltner",
+    "name": "Keltner通道",
+    "placement": "overlay",
+    "reason": null,
+  },
+  {
+    "algorithmVersion": 1,
+    "aliases": [],
+    "availability": "available",
+    "category": "classic",
+    "description": null,
+    "id": "sar",
+    "kind": "sar",
+    "name": "抛物线SAR",
+    "placement": "overlay",
+    "reason": null,
+  },
+  {
+    "algorithmVersion": 1,
+    "aliases": [],
+    "availability": "available",
+    "category": "classic",
+    "description": null,
+    "id": "donchian",
+    "kind": "donchian",
+    "name": "唐奇安通道",
+    "placement": "overlay",
+    "reason": null,
+  },
+  {
+    "algorithmVersion": 1,
+    "aliases": [],
+    "availability": "available",
+    "category": "classic",
+    "description": null,
+    "id": "linreg-channel",
+    "kind": "linreg-channel",
+    "name": "线性回归通道",
+    "placement": "overlay",
+    "reason": null,
+  },
+  {
+    "algorithmVersion": 1,
+    "aliases": [],
+    "availability": "available",
+    "category": "classic",
+    "description": null,
+    "id": "ichimoku",
+    "kind": "ichimoku",
+    "name": "一目均衡表",
+    "placement": "overlay",
+    "reason": null,
+  },
+  {
+    "algorithmVersion": 1,
+    "aliases": [],
+    "availability": "available",
+    "category": "classic",
+    "description": null,
+    "id": "pivots",
+    "kind": "pivots",
+    "name": "枢轴点(Pivots)",
+    "placement": "overlay",
+    "reason": null,
+  },
+  {
+    "algorithmVersion": null,
+    "aliases": [],
+    "availability": "rules",
+    "category": "classic",
+    "description": null,
+    "id": "auto-fibonacci",
+    "kind": null,
+    "name": "自动斐波那契",
+    "placement": null,
+    "reason": "波段起止点、比例清单和摆动确认规则尚待定义，需要区分暂定端点。",
+  },
+  {
+    "algorithmVersion": null,
+    "aliases": [],
+    "availability": "rules",
+    "category": "classic",
+    "description": null,
+    "id": "elliott",
+    "kind": null,
+    "name": "艾略特波浪",
+    "placement": null,
+    "reason": "浪级、计数约束与重新计数规则尚待定义，不能以普通转折点替代波浪识别。",
+  },
+  {
+    "algorithmVersion": 1,
+    "aliases": [],
+    "availability": "available",
+    "category": "classic",
+    "description": null,
+    "id": "adx",
+    "kind": "adx",
+    "name": "ADX平均趋向",
+    "placement": "pane",
+    "reason": null,
+  },
+  {
+    "algorithmVersion": 1,
+    "aliases": [],
+    "availability": "available",
+    "category": "classic",
+    "description": null,
+    "id": "ao",
+    "kind": "ao",
+    "name": "动量震荡器AO",
+    "placement": "pane",
+    "reason": null,
+  },
+  {
+    "algorithmVersion": 1,
+    "aliases": [],
+    "availability": "available",
+    "category": "classic",
+    "description": null,
+    "id": "roc",
+    "kind": "roc",
+    "name": "变动率ROC",
+    "placement": "pane",
+    "reason": null,
+  },
+  {
+    "algorithmVersion": 1,
+    "aliases": [],
+    "availability": "available",
+    "category": "classic",
+    "description": "当前柱成交量除以前N根已完成柱的平均成交量，当前未收盘值为暂定。",
+    "id": "volume-ratio",
+    "kind": "volume-ratio",
+    "name": "量比",
+    "placement": "pane",
+    "reason": null,
+  },
+  {
+    "algorithmVersion": 1,
+    "aliases": [],
+    "availability": "available",
+    "category": "classic",
+    "description": null,
+    "id": "cmf",
+    "kind": "cmf",
+    "name": "资金流量CMF",
+    "placement": "pane",
+    "reason": null,
+  },
+  {
+    "algorithmVersion": 1,
+    "aliases": [],
+    "availability": "available",
+    "category": "classic",
+    "description": null,
+    "id": "fisher",
+    "kind": "fisher",
+    "name": "Fisher变换",
+    "placement": "pane",
+    "reason": null,
+  },
+  {
+    "algorithmVersion": 1,
+    "aliases": [],
+    "availability": "available",
+    "category": "classic",
+    "description": null,
+    "id": "squeeze",
+    "kind": "squeeze",
+    "name": "挤压动量(Squeeze)",
+    "placement": "pane",
+    "reason": null,
+  },
+  {
+    "algorithmVersion": 1,
+    "aliases": [],
+    "availability": "available",
+    "category": "classic",
+    "description": null,
+    "id": "wavetrend",
+    "kind": "wavetrend",
+    "name": "波浪趋势(WaveTrend)",
+    "placement": "pane",
+    "reason": null,
+  },
+  {
+    "algorithmVersion": 1,
+    "aliases": [],
+    "availability": "available",
+    "category": "classic",
+    "description": null,
+    "id": "smi-ergodic",
+    "kind": "smi-ergodic",
+    "name": "SMI Ergodic振荡器",
+    "placement": "pane",
+    "reason": null,
+  },
+  {
+    "algorithmVersion": 1,
+    "aliases": [],
+    "availability": "available",
+    "category": "classic",
+    "description": null,
+    "id": "tma",
+    "kind": "tma",
+    "name": "三角移动平均线(TMA)",
+    "placement": "overlay",
+    "reason": null,
+  },
+  {
+    "algorithmVersion": 1,
+    "aliases": [],
+    "availability": "available",
+    "category": "classic",
+    "description": null,
+    "id": "vix-fix",
+    "kind": "vix-fix",
+    "name": "Williams Vix Fix",
+    "placement": "pane",
+    "reason": null,
+  },
+  {
+    "algorithmVersion": 1,
+    "aliases": [],
+    "availability": "available",
+    "category": "classic",
+    "description": null,
+    "id": "mtf-macd",
+    "kind": "mtf-macd",
+    "name": "MACD多周期",
+    "placement": "pane",
+    "reason": null,
+  },
+  {
+    "algorithmVersion": 1,
+    "aliases": [],
+    "availability": "available",
+    "category": "classic",
+    "description": null,
+    "id": "qqe",
+    "kind": "qqe",
+    "name": "QQE",
+    "placement": "pane",
+    "reason": null,
+  },
+  {
+    "algorithmVersion": 1,
+    "aliases": [],
+    "availability": "available",
+    "category": "classic",
+    "description": null,
+    "id": "vfi",
+    "kind": "vfi",
+    "name": "资金流量VFI",
+    "placement": "pane",
+    "reason": null,
+  },
+  {
+    "algorithmVersion": null,
+    "aliases": [],
+    "availability": "rules",
+    "category": "classic",
+    "description": null,
+    "id": "volume-surprise",
+    "kind": null,
+    "name": "分时成交量惊喜",
+    "placement": null,
+    "reason": "对比交易日、分时对齐、基准样本和异常阈值尚待定义，不能以量比替代。",
+  },
+]
+`;

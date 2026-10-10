@@ -1,0 +1,27 @@
+/** 模拟网页的导航与页面说明。 */
+export const paperText = {
+  title: '模拟交易', account: '模拟账户', directory: '交易目录', navigation: '模拟交易栏目',
+  breadcrumb: '当前位置', accountStatus: '模拟账户状态', notCreated: '尚未创建',
+  unavailable: '账户尚未创建，暂无账户资金与交易数据。',
+  scope: '账户、持仓、委托与成交记录',
+  marketLink: '查看合约行情',
+  sessionNote: '配置草稿仅在本次网页中保留；刷新后清除草稿。',
+  loading: '正在读取账户', unknownAccount: '账户状态未知', retry: '重新读取', missingWindow: '模拟交易页面缺少浏览器窗口。',
+  stale: '估值行情已过期，当前资金与持仓保留最后一次可用报价；请等待行情恢复。',
+  pricing: { empty: '暂无需估值的持仓', fresh: '持仓使用最新可用行情估值', stale: '持仓估值行情已过期' },
+  readFailed: (message: string, retained: boolean) => `账户读取失败：${message} ${retained ? '已保留最后成功数据，数据可能过期。' : '尚未获得账户数据，请重试。'}`,
+  asOf: (time: string) => `账本快照时间：${time}`,
+  policy: (maker: string, taker: string, leverage: string) => `简化模拟规则：挂单手续费 ${maker}%，吃单手续费 ${taker}%，最高杠杆 ${leverage} 倍。使用简化全仓保证金与采样价格穿越限价成交；资金费结算和强平未模拟，权益可为负数。`,
+  history: (limit: string, truncated: boolean) => `各类历史记录在本页最多显示最近 ${limit} 条；导出只包含当前窗口筛选后的记录，不代表完整历史。${truncated ? '较早记录已从本页省略。' : ''}`,
+  unverifiedAccount: '创建请求已返回，但服务快照尚未确认账户。请重新读取核实。',
+  pages: {
+    overview: { title: '账户总览', description: '查看模拟账户资金、保证金与交易概况。' },
+    positions: { title: '持仓列表', description: '查看当前持仓的方向、数量、成本与浮动盈亏。' },
+    orders: { title: '当前委托', description: '查看尚未完成的委托、成交进度与状态。' },
+    trades: { title: '成交记录', description: '查看实际成交明细；委托状态与未成交数量请查看当前委托。' },
+    ledger: { title: '资金流水', description: '逐笔查看账户资金变动、余额与关联记录。' },
+    statistics: { title: '交易统计', description: '查看账户累计交易表现与各时间区间的净值曲线。' },
+    risk: { title: '风控记录', description: '查看风险条件、触发事件及处理结果。' },
+    settings: { title: '模拟设置', description: '填写账户名称、初始资金与结算币，创建服务端模拟账户并查看成交规则。' },
+  },
+} as const

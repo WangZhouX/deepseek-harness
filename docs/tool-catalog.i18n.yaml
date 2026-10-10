@@ -9,8 +9,29 @@
   en: 6cc2cd9ced70bb09
   zh: 1c0e6cb4ba2ed637
 /tool-schema-catalog/tool-package-map:
-  en: 75120ef94b3c2830
-  zh: c5db28dd6853e91a
+  en: 66d3e04fd77a1104
+  zh: a703bd7eb3611c65
+/tool-schema-catalog/deepseek-ai-dsh-host-paper-trading:
+  en: 694aa1d516bf094a
+  zh: 694aa1d516bf094a
+/tool-schema-catalog/deepseek-ai-dsh-host-paper-trading/paper-account:
+  en: ae1a65f416f5b383
+  zh: cc4add6e05829ede
+/tool-schema-catalog/deepseek-ai-dsh-host-paper-trading/paper-cancel-order:
+  en: 1d711a0f184e6925
+  zh: 63dab3641ea20fcf
+/tool-schema-catalog/deepseek-ai-dsh-host-paper-trading/paper-close-position:
+  en: a4d73f6e13333576
+  zh: bcafc1cdbcab2d85
+/tool-schema-catalog/deepseek-ai-dsh-host-paper-trading/paper-market:
+  en: 0025d015c0aa932f
+  zh: ab2a7c2a2cdc3c4f
+/tool-schema-catalog/deepseek-ai-dsh-host-paper-trading/paper-order:
+  en: 4202bb923323959a
+  zh: 7f31f4f367179cea
+/tool-schema-catalog/deepseek-ai-dsh-host-paper-trading/paper-records:
+  en: 186ae2af1c20e9d1
+  zh: a19527bee93ed5b6
 /tool-schema-catalog/deepseek-ai-dsh-plugin-manager:
   en: e0143916bb634762
   zh: e0143916bb634762

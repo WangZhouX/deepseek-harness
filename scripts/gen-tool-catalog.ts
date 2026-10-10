@@ -67,6 +67,7 @@ import * as ToolTeam from '@deepseek-ai/dsh-experimental-tool-agent-team'
 import * as ToolTodo from '@deepseek-ai/dsh-tool-todo'
 import type PluginManager from '@deepseek-ai/dsh-plugin-manager'
 import * as PluginManagerTools from '@deepseek-ai/dsh-plugin-manager/tools'
+import * as PaperTradingTools from '@deepseek-ai/dsh-host-paper-trading/tools'
 import SandboxPolicy from '@deepseek-ai/dsh-sandbox-policy'
 import McpResources from '@deepseek-ai/dsh-mcp-resources'
 import * as ToolSubagent from '@deepseek-ai/dsh-tool-subagent'
@@ -184,6 +185,27 @@ export interface ToolPackage {
  * guard proves it is exhaustive against the on-disk glob.
  */
 const TOOL_PACKAGES: ToolPackage[] = [
+  {
+    pkg: '@deepseek-ai/dsh-host-paper-trading',
+    dir: 'paper-trading',
+    source: 'packages/host/paper-trading/src/tools.ts',
+    requires: ['ctx.tools', 'ctx.agents', 'ctx.paperTrading', 'ctx.tradingMarket'],
+    writes: ['tool/call', 'tool/result'],
+    async mount(ctx) {
+      // 工具目录只采集schema，使用本地报价fixture，不读取账本或网络。
+      await ctx.plugin(SessionStore)
+      await ctx.plugin(AgentRegistry)
+      ctx.provide('paperTrading', {})
+      ctx.provide('tradingMarket', { executionQuote: () => Promise.resolve({
+        symbol: 'BTCUSDT', baseAsset: 'BTC', quoteAsset: 'USDT', marginAsset: 'USDT', contractType: 'PERPETUAL', status: 'TRADING',
+        observedAt: 1000, exchangeTime: 1000, markPrice: '100',
+        bids: [{ price: '99.9', quantity: '10' }], asks: [{ price: '100.1', quantity: '10' }],
+        rules: { priceTick: '0.1', minPrice: '0.1', maxPrice: '1000000', quantityStep: '0.001', minQuantity: '0.001',
+          maxQuantity: '1000', marketQuantityStep: '0.001', marketMinQuantity: '0.001', marketMaxQuantity: '1000', minNotional: '1' },
+      }) })
+      await ctx.plugin(PaperTradingTools)
+    },
+  },
   {
     pkg: '@deepseek-ai/dsh-plugin-manager',
     dir: 'plugin-manager',

@@ -1,0 +1,25 @@
+- id: session-telemetry-otel
+  disabled: true
+- id: headless-startup
+  disabled: true
+- id: headless-runner
+  disabled: true
+- insert:
+    - id: market-binance
+      name: '@deepseek-ai/dsh-host-market-binance'
+      config:
+        usdmBaseUrl: !!js process.env.DSH_MARKET_TEST_URL
+        coinmBaseUrl: !!js process.env.DSH_MARKET_TEST_URL
+        spotBaseUrl: !!js process.env.DSH_MARKET_TEST_URL
+        optionsBaseUrl: !!js process.env.DSH_MARKET_TEST_URL
+        markets: [usdm, coinm]
+        timeoutMs: 1000
+        refreshIntervalMs: 60000
+        cacheTtlMs: 10000
+        candleCacheTtlMs: 3000
+        candleCacheMaxEntries: 64
+        analyticsCacheTtlMs: 3000
+        analyticsCacheMaxEntries: 64
+        bookSampleIntervalMs: 5000
+        bookSampleMaxEntries: 120
+        bookMarketMaxEntries: 16

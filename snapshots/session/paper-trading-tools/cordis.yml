@@ -1,0 +1,28 @@
+# 真实模拟账本与原生工具；仅时间及公开行情由确定性来源替换。
+- id: tools
+  config:
+    mode: native
+- id: tool-bash
+  disabled: true
+- id: tool-pwsh
+  disabled: true
+- insert:
+    - id: paper-market-fixture
+      name: ./market-fixture.mjs
+    - id: paper-trading
+      name: '@deepseek-ai/dsh-host-paper-trading'
+      config:
+        databasePath: ':memory:'
+        updateIntervalMs: 2147483647
+        quoteMaxAgeMs: 5000
+        makerFeeRate: '0.0005'
+        takerFeeRate: '0.001'
+        maxLeverage: 10
+        maxPositions: 10
+        maxOpenOrders: 10
+        snapshotHistoryLimit: 100
+        maxRecords: 1000
+    - id: paper-trading-tools
+      name: '@deepseek-ai/dsh-host-paper-trading/tools'
+    - id: paper-account-fixture
+      name: ./account-fixture.mjs

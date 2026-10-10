@@ -1,0 +1,41 @@
+{
+  "extends": "../../../tsconfig.base.json",
+  "compilerOptions": {
+    "rootDir": "src",
+    "outDir": "lib/types",
+    "tsBuildInfoFile": "lib/tsconfig.host.tsbuildinfo"
+  },
+  "files": [
+    "src/index.ts",
+    "src/protocol.ts",
+    "src/query.ts",
+    "src/candles-http.ts",
+    "src/free-data-http.ts",
+    "src/paper-http.ts",
+    "src/paper-http-parse.ts",
+    "src/paper-http-auth.ts"
+  ],
+  "references": [
+    {
+      "path": "../../../vendor/cordis"
+    },
+    {
+      "path": "../../../vendor/schemastery"
+    },
+    {
+      "path": "../market-binance"
+    },
+    {
+      "path": "../webserver"
+    },
+    {
+      "path": "../frontend-static"
+    },
+    {
+      "path": "../../util/brand"
+    },
+    {
+      "path": "../paper-trading/tsconfig.host.json"
+    }
+  ]
+}

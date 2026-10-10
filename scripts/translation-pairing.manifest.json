@@ -1,5 +1,12 @@
 {
   "excluded": [
+    "apps/trading-web/README.md",
+    "apps/trading-web/docs/",
+    "packages/client/ui-trading/README.md",
+    "packages/host/market-binance/README.md",
+    "packages/host/market-web/README.md",
+    "packages/host/paper-trading/README.md",
+    "docs/superpowers/plans/2026-10-10-模拟交易接口.md",
     ".agents/notes/AGENTS.md",
     ".agents/notes/implemented/AGENTS.md",
     ".agents/notes/implemented/CLAUDE.md",

@@ -19,6 +19,7 @@
 
 | 工具包 | 模型可见名称 | 依赖 | 写入／影响 | 随产品发布的别名 | 部署说明 |
 | --- | --- | --- | --- | --- | --- |
+| `@deepseek-ai/dsh-host-paper-trading` | `paper_account`, `paper_cancel_order`, `paper_close_position`, `paper_market`, `paper_order`, `paper_records` | `ctx.tools`, `ctx.agents`, `ctx.paperTrading`, `ctx.tradingMarket` | `tool/call`, `tool/result` | - | - |
 | `@deepseek-ai/dsh-plugin-manager` | `plugin_manager` | `ctx.tools`, `ctx.pluginManager`, `ctx.sandboxPolicy` | `tool/call`, `tool/result`, `user/message` | - | - |
 | `@deepseek-ai/dsh-mcp-resources` | `list_mcp_resource_templates`, `list_mcp_resources`, `read_mcp_resource` | `ctx.tools`, `ctx.mcpResources` | `tool/call`, `tool/result` | - | - |
 | `@deepseek-ai/dsh-experimental-browser-use-stagehand-native` | `stagehand_act`、`stagehand_extract`、`stagehand_navigate`、`stagehand_observe`、`stagehand_screenshot`、`stagehand_tabs` | `ctx.browserUse`、`ctx.agents`、`ctx.tools`、`ctx.systemPrompt` | `tool/call`、`tool/result` | - | - |
@@ -49,6 +50,203 @@
 | `@deepseek-ai/dsh-tool-workflow` | `workflow` | `ctx.tools`、`ctx.workflowEngine`、`ctx.systemPrompt`、`a calling Agent (exec.agent parents the script children)` | `tool/call`、`tool/result` | - | - |
 | `@deepseek-ai/dsh-tool-workspace-dependencies` | `load_workspace_dependencies` | `ctx.tools` | `tool/call`, `tool/result` | - | - |
 | `@deepseek-ai/dsh-tool-web` | `web_fetch`、`web_search` | `ctx.tools`、`ctx.web`、`ctx.systemPrompt` | `tool/call`、`tool/result` | - | web_search 和 web_fetch 将提供方选择置于 ctx.web 之后，使模型可见 schema 在更换后端时保持稳定。 |
+
+<a id="deepseek-aidsh-host-paper-trading"></a>
+
+## `@deepseek-ai/dsh-host-paper-trading`
+
+### `paper_account`
+
+读取所有智能体与独立交易网页共用的模拟账户、全部持仓、未成交委托、统计和规则状态。金额与数量均为十进制字符串；历史通过paper_records分页读取。查看meta中的定价状态及规则限制。账户为空时请用户在网页创建账户。此工具不会创建账户或连接真实交易账户。
+
+```json
+{
+  "type": "object",
+  "properties": {}
+}
+```
+
+来源：[`packages/host/paper-trading/src/tools.ts`](../packages/host/paper-trading/src/tools.ts)
+
+### `paper_cancel_order`
+
+撤销共享模拟账户中尚未成交的限价委托并释放冻结资金。用paper_account或paper_records取得orderId，重试保留requestId。已经成交的订单不能撤销；不会发送真实撤单请求。
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "requestId": {
+      "type": "string",
+      "description": "1至128位ASCII字母、数字或._:-组成的唯一幂等编号；同请求重试保留原值。"
+    },
+    "orderId": {
+      "type": "string",
+      "description": "查询工具返回的记录编号，1至128位ASCII字母、数字或._:-。"
+    }
+  },
+  "required": [
+    "requestId",
+    "orderId"
+  ]
+}
+```
+
+来源：[`packages/host/paper-trading/src/tools.ts`](../packages/host/paper-trading/src/tools.ts)
+
+### `paper_close_position`
+
+按当前公开盘口减少共享模拟账户中的指定持仓。省略quantity全部平仓；提供正十进制数量则部分平仓。先用paper_account取得positionId，重试保留requestId。不会提交真实平仓订单。
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "requestId": {
+      "type": "string",
+      "description": "1至128位ASCII字母、数字或._:-组成的唯一幂等编号；同请求重试保留原值。"
+    },
+    "positionId": {
+      "type": "string",
+      "description": "查询工具返回的记录编号，1至128位ASCII字母、数字或._:-。"
+    },
+    "quantity": {
+      "type": "string",
+      "description": "可选正普通十进制数量，最多80字符；省略时全部平仓。"
+    }
+  },
+  "required": [
+    "requestId",
+    "positionId"
+  ]
+}
+```
+
+来源：[`packages/host/paper-trading/src/tools.ts`](../packages/host/paper-trading/src/tools.ts)
+
+### `paper_market`
+
+读取USDⓈ-M合约的当前公开执行报价：标记价格、最优买卖价与数量、报价时间和完整价格数量规则。下单前结合paper_account检查资金、杠杆与交易限制；数量按基础资产计，金额保留普通十进制字符串。此工具仅查询公开行情，不创建账户或提交订单；结果省略全量深度。
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "symbol": {
+      "type": "string",
+      "description": "1至80位大写字母、数字或下划线的完整合约代码，例如BTCUSDT。"
+    }
+  },
+  "required": [
+    "symbol"
+  ]
+}
+```
+
+来源：[`packages/host/paper-trading/src/tools.ts`](../packages/host/paper-trading/src/tools.ts)
+
+### `paper_order`
+
+在共享模拟账户开仓或同向加仓，仅支持USDⓈ-M永续合约；不发送真实订单。使用真实公开盘口和服务配置的简化保证金规则，先读取paper_account检查资金及规则。市价单省略price，限价单必须提供price；数量和价格为正十进制字符串。相同requestId与相同请求重试返回原回执，改变请求必须更换requestId。
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "requestId": {
+      "type": "string",
+      "description": "1至128位ASCII字母、数字或._:-组成的唯一幂等编号；同请求重试保留原值。"
+    },
+    "product": {
+      "type": "string",
+      "const": "usdm"
+    },
+    "symbol": {
+      "type": "string",
+      "description": "1至80位大写字母、数字或下划线的完整合约代码，例如BTCUSDT。"
+    },
+    "side": {
+      "type": "string",
+      "enum": [
+        "long",
+        "short"
+      ]
+    },
+    "type": {
+      "type": "string",
+      "enum": [
+        "market",
+        "limit"
+      ]
+    },
+    "quantity": {
+      "type": "string",
+      "description": "正普通十进制数量，最多80字符，不使用科学计数法。"
+    },
+    "leverage": {
+      "type": "integer",
+      "description": "1至125的整数杠杆，同时不超过账户规则中的maxLeverage。"
+    },
+    "price": {
+      "type": "string",
+      "description": "限价单的正普通十进制价格，最多80字符；市价单不得提供。"
+    }
+  },
+  "required": [
+    "requestId",
+    "product",
+    "symbol",
+    "side",
+    "type",
+    "quantity",
+    "leverage"
+  ]
+}
+```
+
+来源：[`packages/host/paper-trading/src/tools.ts`](../packages/host/paper-trading/src/tools.ts)
+
+### `paper_records`
+
+分页读取共享模拟账户的完整持久化历史。kind为orders、trades、ledger、risk或equity；limit为1至200的整数。下一页使用上次返回的nextCursor；null表示已无后续页。金额与数量保留十进制字符串。
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "kind": {
+      "type": "string",
+      "enum": [
+        "orders",
+        "trades",
+        "ledger",
+        "risk",
+        "equity"
+      ]
+    },
+    "cursor": {
+      "type": "string",
+      "description": "上一页返回的nextCursor；第一页省略。"
+    },
+    "limit": {
+      "type": "integer",
+      "description": "本页最多返回的记录数，1至200。"
+    }
+  },
+  "required": [
+    "kind",
+    "limit"
+  ]
+}
+```
+
+来源：[`packages/host/paper-trading/src/tools.ts`](../packages/host/paper-trading/src/tools.ts)
+
+<a id="deepseek-aidsh-plugin-manager"></a>
+
+
+<a id="deepseek-aidsh-plugin-manager"></a>
+
 
 <a id="deepseek-aidsh-plugin-manager"></a>
 

@@ -280,6 +280,12 @@ describe('client build environment', () => {
     expect(() => { readClientBuildRecord(chunked) }).toThrow(/artifacts differ/)
   })
 
+  it('行情网页的静态资源变化会使客户端构建记录失效', () => {
+    const fixture = buildFixture({})
+    write(join(fixture, 'packages/host/market-web/lib/frontend/app.js'), 'export {}\n')
+    expect(() => { readClientBuildRecord(fixture) }).toThrow(/artifacts differ/)
+  })
+
   it('keeps public client values out of workflow-wide environments', () => {
     for (const name of dshBuildWorkflows) {
       const path = `.github/workflows/${name}`

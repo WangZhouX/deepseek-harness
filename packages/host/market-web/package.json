@@ -1,0 +1,56 @@
+{
+  "name": "@deepseek-ai/dsh-host-market-web",
+  "description": "独立中文合约行情网页、分类筛选与滚动24小时涨跌榜",
+  "version": "0.2.1-alpha.1",
+  "publishConfig": {
+    "access": "public"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/deepseek-ai/deepseek-harness.git",
+    "directory": "packages/host/market-web"
+  },
+  "type": "module",
+  "main": "lib/index.js",
+  "types": "lib/types/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./lib/types/index.d.ts",
+      "default": "./lib/index.js"
+    },
+    "./src/*": "./src/*",
+    "./package.json": "./package.json",
+    "./paper-http": {
+      "default": "./lib/types/paper-http.js",
+      "types": "./lib/types/paper-http.d.ts"
+    }
+  },
+  "files": [
+    "lib/index.js",
+    "lib/frontend/**",
+    "lib/types/**/*.js",
+    "lib/types/**/*.d.ts"
+  ],
+  "license": "MIT",
+  "dependencies": {
+    "@deepseek-ai/dsh-brand": "workspace:*",
+    "@deepseek-ai/dsh-host-frontend-static": "workspace:*",
+    "@deepseek-ai/dsh-util-values": "workspace:*",
+    "@deepseek-ai/schemastery": "workspace:~",
+    "lightweight-charts": "5.2.1",
+    "@deepseek-ai/dsh-host-paper-trading": "workspace:*",
+    "@deepseek-ai/dsh-util-crypto": "workspace:*"
+  },
+  "peerDependencies": {
+    "@deepseek-ai/cordis": "workspace:~",
+    "@deepseek-ai/dsh-host-market-binance": "workspace:*",
+    "@deepseek-ai/dsh-host-webserver": "workspace:*"
+  },
+  "devDependencies": {
+    "@deepseek-ai/cordis": "workspace:~",
+    "@deepseek-ai/cordis-plugin-include": "workspace:~",
+    "@deepseek-ai/cordis-plugin-loader": "workspace:~",
+    "@deepseek-ai/dsh-host-market-binance": "workspace:*",
+    "@deepseek-ai/dsh-host-webserver": "workspace:*"
+  }
+}

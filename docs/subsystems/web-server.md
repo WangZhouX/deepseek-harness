@@ -108,6 +108,103 @@ authenticatedUrl(baseUrl: string): string
 
 Source: [`packages/client/connection/src/rpc.ts`](../../packages/client/connection/src/rpc.ts)
 
+<a id="ctxpapertrading--papertrading"></a>
+
+### `ctx.paperTrading` — `PaperTrading`
+
+持有单一账本、串行交易队列和统一市场采样周期。
+
+```ts cordis-catalog
+/**
+ * 读取上次已提交的估值和最近记录，不另行请求上游行情。
+ * @param signal - 本次读取的取消信号。
+ * @returns 账户、持仓、记录及明确的报价时效和模拟规则。
+ */
+async snapshot(signal: AbortSignal): Promise<PaperSnapshot>
+
+/**
+ * 串行执行可信调用方的命令；报价在事务前读取，幂等在事务内重查。
+ * @param command - 消费端已经验证的命令，不含可覆盖操作主体的字段。
+ * @param actor - 消费端认证并构造的操作主体。
+ * @param signal - 取消会在提交前拒绝；已提交结果通过requestId重放。
+ * @returns 已持久化回执，相同主体和请求内容的重试标记为replayed。
+ */
+execute(command: PaperCommand, actor: PaperActor, signal: AbortSignal): Promise<PaperReceipt>
+
+/**
+ * 分页读取未截断的已提交历史，游标表示当前类别中的记录偏移。
+ * @param query - 记录类别、每页1至200条和上一页返回的游标。
+ * @returns 完整历史中的一页及后续游标。
+ */
+async records(query: PaperRecordsQuery): Promise<PaperRecordsPage>
+```
+
+Source: [`packages/host/paper-trading/src/index.ts`](../../packages/host/paper-trading/src/index.ts)
+
+<a id="ctxtradingmarket--tradingmarket"></a>
+
+### `ctx.tradingMarket` — `TradingMarket`
+
+仅公开 GET 行情，所有消费者共享刷新和内存快照。
+
+```ts cordis-catalog
+/**
+ * 读取缓存或等待一次共享刷新；来源失败以 sources 状态返回。
+ * @returns 包含每个来源状态的行情快照；卸载后拒绝读取。
+ */
+async snapshot(): Promise<MarketSnapshot>
+
+/**
+ * 读取完整合约的一页 K 线；只缓存已完成的成功查询，取消彼此独立。
+ * @param request - 已由消费者验证的产品、完整代码、周期及分页参数。
+ * @param signal - 本次消费者的取消信号，同时传递给 K 线 HTTP 请求。
+ * @returns 保留原生成交单位的 K 线；禁用、未知合约或来源不可用时抛出 CandleDataError。
+ */
+async candles(request: CandleRequest, signal: AbortSignal): Promise<MarketCandles>
+
+/**
+ * 独立采集美元本位执行报价，不缓存盘口或猜测交易精度。
+ * @param request - 完整美元本位合约代码。
+ * @param signal - 本消费者的独立取消信号。
+ * @returns 保留十进制原文的标记价格、盘口和交易规则。
+ */
+async executionQuote(request: ExecutionQuoteRequest, signal: AbortSignal): Promise<ExecutionQuote>
+
+/**
+ * 读取公开盘口及按需采样历史；不同消费者共享已完成样本。
+ * @param request - 完整美元本位合约身份。
+ * @param signal - 本消费者的独立取消信号。
+ * @returns 有界内存盘口历史，进程重启后重新开始采集。
+ */
+depth(request: MarketDepthRequest, signal: AbortSignal): Promise<MarketDepthHistory>
+
+/**
+ * 读取一页最多1000笔美元本位聚合成交，不包含账户身份。
+ * @param request - 最新页、完整时间区间或独立fromId分页。
+ * @param signal - 本消费者的独立取消信号。
+ * @returns 保留实际主动成交方向和基础资产数量的成交页。
+ */
+aggregateTrades(request: AggregateTradeRequest, signal: AbortSignal): Promise<MarketAggregateTrades>
+
+/**
+ * 读取经现货交易对列表确认的同代码K线。
+ * @param request - 完整现货代码、周期和页容量。
+ * @param signal - 本消费者的独立取消信号。
+ * @returns 现货K线及已经确认的资产单位。
+ */
+spotCandles(request: SpotCandleRequest, signal: AbortSignal): Promise<MarketSpotCandles>
+
+/**
+ * 读取币安BTC或ETH单一期权到期日的公开持仓。
+ * @param request - 标的及从1开始的未来到期顺序。
+ * @param signal - 本消费者的独立取消信号。
+ * @returns 单一期权链，未公布的持仓保留null。
+ */
+optionChain(request: OptionChainRequest, signal: AbortSignal): Promise<MarketOptionChain>
+```
+
+Source: [`packages/host/market-binance/src/index.ts`](../../packages/host/market-binance/src/index.ts)
+
 <a id="ctxwebserver--webserver"></a>
 
 ### `ctx.webServer` — `WebServer`

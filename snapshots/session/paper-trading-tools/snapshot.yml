@@ -1,0 +1,8 @@
+version: 1
+scenario: paper-trading-tools
+profile: headless
+composition: paper-trading-tools
+recording: authored
+header:
+  class: paper-trading-tools
+  pin: true

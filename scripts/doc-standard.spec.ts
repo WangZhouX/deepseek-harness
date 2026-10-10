@@ -13,6 +13,7 @@ import { resolve, sep } from 'node:path'
 import { JSON_SCHEMA, load } from 'js-yaml'
 import { describe, expect, it } from 'vitest'
 import { readCurrentSessionFormatVersion } from './gen-session-format-catalog.ts'
+import { CHINESE_PROJECT_READMES, projectReadmeLanguage } from './project-readme-language.ts'
 
 const root = resolve(import.meta.dirname, '..')
 const PACKAGE_README_GLOBS = [
@@ -22,12 +23,13 @@ const PACKAGE_README_GLOBS = [
   'packages/*/README.zh.md',
   'packages/*/*/README.md',
   'packages/*/*/README.zh.md',
+  ...CHINESE_PROJECT_READMES,
 ] as const
 
 function packageReadmes(): string[] {
-  return PACKAGE_README_GLOBS
+  return [...new Set(PACKAGE_README_GLOBS
     .flatMap(pattern => globSync(pattern, { cwd: root, exclude: ['**/node_modules/**'] }))
-    .map(file => file.replaceAll('\\', '/'))
+    .map(file => file.replaceAll('\\', '/')))]
     .sort()
 }
 
@@ -130,7 +132,7 @@ function declaresBundle(dir: string): boolean {
 /** The expected kind for one package README, from the facts the skill documents. */
 function expectedKind(file: string): string {
   const normalized = file.replaceAll('\\', '/')
-  if (normalized.split('/').length <= 3) return 'package-group'
+  if (normalized.startsWith('packages/') && normalized.split('/').length <= 3) return 'package-group'
   const dir = packageDir(normalized)
   if (declaresBundle(dir)) return 'package-bundle'
   if (Object.hasOwn(PACKAGE_LIBRARIES, dir)) return 'package-library'
@@ -150,7 +152,7 @@ function packageReadmeMetadataErrors(file: string, metadata: Record<string, unkn
 }
 
 function packageReadmeStructureErrors(file: string, source: string): string[] {
-  const chinese = file.endsWith('.zh.md')
+  const chinese = file.endsWith('.zh.md') || projectReadmeLanguage(file) === 'zh'
   const required = chinese
     ? [[/^## 概述$/m, '概述'], [/^## 目录$/m, '目录'], [/^#{2,3} 开发备注$/m, '开发备注']] as const
     : [[/^## Summary$/m, 'Summary'], [/^## Table of Contents$/m, 'Table of Contents'], [/^#{2,3} Dev Note$/m, 'Dev Note']] as const
@@ -397,10 +399,22 @@ describe('dsh-doc skill consolidation', () => {
   })
 
   it('keeps every package README on the summary, contents, and Dev Note skeleton', () => {
-    for (const file of packageReadmes().filter(file => file.split('/').length === 4)) {
+    for (const file of packageReadmes().filter(file => file.split('/').length === 4 || projectReadmeLanguage(file) === 'zh')) {
       const source = readFileSync(resolve(root, file), 'utf8')
       expect(packageReadmeStructureErrors(file, source), file).toEqual([])
     }
+  })
+
+  it('中文 README 使用中文结构，其他 README 仍要求原有结构', () => {
+    const chinese = '## 概述\n\n说明。\n\n## 目录\n\n## 开发备注\n'
+    for (const file of ['apps/trading-web/README.md', 'packages/client/ui-trading/README.md']) {
+      expect(packageReadmeStructureErrors(file, chinese)).toEqual([])
+      expect(packageReadmeStructureErrors(file, chinese.replace('## 开发备注', '## 开发说明')))
+        .toEqual(['missing 开发备注'])
+    }
+    expect(packageReadmeStructureErrors('packages/client/ui-chat/README.md', chinese)).toEqual([
+      'missing Summary', 'missing Table of Contents', 'missing Dev Note',
+    ])
   })
 
   it('rejects redundant fields and a kind that does not match the README position', () => {

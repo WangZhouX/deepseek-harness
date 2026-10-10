@@ -1,0 +1,40 @@
+{
+  "name": "@deepseek-ai/dsh-trading-web",
+  "description": "交易应用组合：在 DSH 内置浏览器查看独立中文合约行情",
+  "version": "0.2.1-alpha.1",
+  "publishConfig": {
+    "access": "public"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/deepseek-ai/deepseek-harness.git",
+    "directory": "apps/trading-web"
+  },
+  "type": "module",
+  "exports": {
+    "./package.json": "./package.json",
+    "./cordis.patch.yml": "./cordis.patch.yml"
+  },
+  "dsh": {
+    "bundle": {
+      "patch": "./cordis.patch.yml"
+    }
+  },
+  "scripts": {
+    "init": "pnpm --dir ../.. run init:trading",
+    "link": "pnpm --dir ../.. run link:trading",
+    "start": "pnpm --dir ../.. run start:trading",
+    "watch": "pnpm --dir ../.. run watch:trading"
+  },
+  "license": "MIT",
+  "dependencies": {
+    "@deepseek-ai/dsh-client-ui-trading": "workspace:*",
+    "@deepseek-ai/dsh-host-market-binance": "workspace:*",
+    "@deepseek-ai/dsh-host-market-web": "workspace:*",
+    "@deepseek-ai/dsh-host-webserver": "workspace:*",
+    "@deepseek-ai/dsh-host-paper-trading": "workspace:*"
+  },
+  "files": [
+    "cordis.patch.yml"
+  ]
+}

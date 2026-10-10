@@ -34,6 +34,8 @@
     "packages/*/*/tests/**/*.client.spec.tsx",
     "packages/*/*/tests/**/*.client.tsx",
     "packages/*/*/tests/**/*.client.ts",
+    // Client 测试使用无 Cordis 和 Node 运行时依赖的查询函数生成真实分页 HTTP 响应。
+    "packages/host/market-web/src/query.ts",
     // Client package outside packages/client with a local CSS module face.
     "packages/extensions/ui-cordis/src/css-modules.d.ts",
     "packages/client/tsdown.client.ts",
@@ -93,6 +95,9 @@
     { "path": "./packages/client/ui-layout" },
     { "path": "./packages/client/ui-sidebar" },
     { "path": "./packages/client/ui-brand-official" },
+    { "path": "./packages/client/ui-trading/tsconfig.client.json" },
+    { "path": "./packages/host/market-web/tsconfig.client.json" },
+    { "path": "./packages/host/paper-trading/tsconfig.client.json" },
     { "path": "./packages/client/ui-approval" },
     { "path": "./packages/client/ui-chat/tsconfig.client.json" },
     { "path": "./packages/client/ui-conversation/tsconfig.client.json" },

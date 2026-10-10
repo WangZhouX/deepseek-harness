@@ -673,6 +673,22 @@ export type ThemePreference = typeof THEME_PREFERENCES[number]
 ```
 <!-- END GENERATED config-catalog:@deepseek-ai/dsh-client-ui-theme -->
 
+<!-- BEGIN GENERATED config-catalog:@deepseek-ai/dsh-client-ui-trading -->
+<a id="deepseek-aidsh-client-ui-trading"></a>
+
+## `@deepseek-ai/dsh-client-ui-trading`
+
+- `source`: [`packages/client/ui-trading/src/config.ts:5`](../packages/client/ui-trading/src/config.ts)
+
+```ts config-catalog
+/** 独立行情网页的部署地址。 */
+export interface Config {
+  /** HTTP(S) 地址，必须与 DSH 页面使用不同来源。 */
+  marketUrl: string
+}
+```
+<!-- END GENERATED config-catalog:@deepseek-ai/dsh-client-ui-trading -->
+
 <!-- BEGIN GENERATED config-catalog:@deepseek-ai/dsh-compaction-basic -->
 <a id="deepseek-aidsh-compaction-basic"></a>
 
@@ -1448,6 +1464,86 @@ export interface Config {
 ```
 <!-- END GENERATED config-catalog:@deepseek-ai/dsh-host-frontend-static -->
 
+<!-- BEGIN GENERATED config-catalog:@deepseek-ai/dsh-host-market-binance -->
+<a id="deepseek-aidsh-host-market-binance"></a>
+
+## `@deepseek-ai/dsh-host-market-binance`
+
+- `source`: [`packages/host/market-binance/src/index.ts:34`](../packages/host/market-binance/src/index.ts)
+
+```ts config-catalog
+/** 由部署补丁显式指定的公开行情地址、产品和刷新时限。 */
+export interface Config {
+  /** USDⓈ-M HTTP(S) 根地址，不含凭证、查询或片段。 */
+  usdmBaseUrl: string
+  /** COIN-M HTTP(S) 根地址，不含凭证、查询或片段。 */
+  coinmBaseUrl: string
+  /** 现货HTTP(S)根地址，不含凭证、路径、查询或片段。 */
+  spotBaseUrl: string
+  /** 期权HTTP(S)根地址，不含凭证、路径、查询或片段。 */
+  optionsBaseUrl: string
+  /** 启用的产品；空数组禁用全部网络读取。 */
+  markets: MarketProduct[]
+  /** 每个 GET 请求的完整响应时限。 */
+  timeoutMs: number
+  /** 共享后台刷新周期。 */
+  refreshIntervalMs: number
+  /** 成功或失败刷新后，消费者复用结果的最长时间。 */
+  cacheTtlMs: number
+  /** 已完成的成功 K 线查询可复用的最长时间；零表示每次重新读取。 */
+  candleCacheTtlMs: number
+  /** 成功 K 线查询缓存的最大条目数。 */
+  candleCacheMaxEntries: number
+  /** 成功公开成交、现货和期权查询的缓存时限；零表示不复用。 */
+  analyticsCacheTtlMs: number
+  /** 公开成交、现货和期权查询共享缓存的最大条目数。 */
+  analyticsCacheMaxEntries: number
+  /** 同一完整合约盘口成功拉取的最短间隔。 */
+  bookSampleIntervalMs: number
+  /** 每个合约最多保留的不同更新编号盘口快照数。 */
+  bookSampleMaxEntries: number
+  /** 最多保留盘口采样历史的完整合约数。 */
+  bookMarketMaxEntries: number
+}
+
+/** 币安两套独立的合约市场。 */
+export type MarketProduct = 'usdm' | 'coinm'
+```
+<!-- END GENERATED config-catalog:@deepseek-ai/dsh-host-market-binance -->
+
+<!-- BEGIN GENERATED config-catalog:@deepseek-ai/dsh-host-market-web -->
+<a id="deepseek-aidsh-host-market-web"></a>
+
+## `@deepseek-ai/dsh-host-market-web`
+
+- `inject`: `tradingMarket` · `webServer`
+- `source`: [`packages/host/market-web/src/index.ts:23`](../packages/host/market-web/src/index.ts)
+
+```ts config-catalog
+/** 独立页面的部署配置。 */
+export interface Config {
+  /** 浏览器页标题。 */
+  title: string
+  /** 页面连续两次读取共享快照的间隔，单位毫秒。 */
+  refreshIntervalMs: number
+  /** 单个指标图表最多保留的 K 线根数。 */
+  maxIndicatorCandles: number
+  /** 指标计算在可见窗口之前加载的预热 K 线根数。 */
+  indicatorWarmupCandles: number
+  /** 每项指标保留的区域、事件标记及独立线段数量上限。 */
+  maxIndicatorRegions: number
+  /** 单个图表最多保留的聚合成交笔数。 */
+  maxMarketTrades: number
+  /** 单轮逐笔成交回补的最多请求页数。 */
+  maxTradePages: number
+  /** 逐笔成交回补允许的最大时间范围，单位毫秒。 */
+  maxTradeWindowMs: number
+  /** 单项足迹、热图或分布图最多绘制的单元数。 */
+  maxIndicatorCells: number
+}
+```
+<!-- END GENERATED config-catalog:@deepseek-ai/dsh-host-market-web -->
+
 <!-- BEGIN GENERATED config-catalog:@deepseek-ai/dsh-host-open-in-app -->
 <a id="deepseek-aidsh-host-open-in-app"></a>
 
@@ -1479,6 +1575,48 @@ export interface Config {
 }
 ```
 <!-- END GENERATED config-catalog:@deepseek-ai/dsh-host-open-in-app -->
+
+<!-- BEGIN GENERATED config-catalog:@deepseek-ai/dsh-host-paper-trading -->
+<a id="deepseek-aidsh-host-paper-trading"></a>
+
+## `@deepseek-ai/dsh-host-paper-trading`
+
+- `inject`: `tradingMarket`
+- `source`: [`packages/host/paper-trading/src/index.ts:22`](../packages/host/paper-trading/src/index.ts)
+
+```ts config-catalog
+/** 模拟服务部署配置；用户账户表单不承担费率或撮合规则配置。 */
+export interface Config extends EnginePolicy {
+  /** 共享模拟账本的本地SQLite文件。 */
+  databasePath: string
+  /** 统一更新持仓标记价与挂单撮合的周期。 */
+  updateIntervalMs: number
+  /** 快照各类最近记录的展示上限，完整记录仍可分页读取。 */
+  snapshotHistoryLimit: number
+}
+
+/** 可部署的简化模拟规则；费率为比例值，例如0.0005。 */
+export interface EnginePolicy {
+  /** 挂单模拟费率，使用比例值。 */
+  makerFeeRate: Decimal
+  /** 吃单模拟费率，使用比例值。 */
+  takerFeeRate: Decimal
+  /** 智能体每笔开仓可选的最大模拟杠杆。 */
+  maxLeverage: number
+  /** 持仓与待开仓委托涉及的不同合约数量上限。 */
+  maxPositions: number
+  /** 尚未成交的限价委托数量上限。 */
+  maxOpenOrders: number
+  /** 新增风险允许的历史记录容量；达到后仍可平仓和撤单。 */
+  maxRecords: number
+  /** 执行报价允许的最大年龄，单位毫秒。 */
+  quoteMaxAgeMs: number
+}
+
+/** 资金与数量使用普通十进制文本。 */
+export type Decimal = string
+```
+<!-- END GENERATED config-catalog:@deepseek-ai/dsh-host-paper-trading -->
 
 <!-- BEGIN GENERATED config-catalog:@deepseek-ai/dsh-host-product-telemetry-otel -->
 <a id="deepseek-aidsh-host-product-telemetry-otel"></a>

@@ -22,6 +22,9 @@ coverage/
 oxlint-contract-*.ts
 .humanize/
 tmp/
+# 本地模拟账本、API令牌与验证输出。
+.dsh-home/
+.tmp/
 .claude/commands/
 .claude/launch.json
 .claude/settings.json
