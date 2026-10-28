@@ -96,12 +96,15 @@ function stopReason(raw: unknown): FinishReason {
   }
 }
 
-/** Translate decoded SSE data into the Harness stream protocol.
- * @param events - framed, decoded provider events in arrival order.
- * @param model - requested model id stored in durable replay state.
- * @returns blocks, one final usage value, and exactly one terminal finish.
+/** 将解码后的SSE按原顺序转成Harness流协议。
+ * @param events - 已完成帧分隔和解码的提供方事件。
+ * @param model - 写入持久重放状态的本次模型名字。
+ * @param nonExecutableTool - 本次传输补入的兼容声明名字，禁止转成任何工具调用事件。
+ * @returns 内容块、最终用量和唯一终态；非法合成调用在任何调用事件前抛错。
  */
-export async function* translate(events: AsyncIterable<Record<string, unknown>>, model: string): AsyncGenerator<StreamChunk> {
+export async function* translate(
+  events: AsyncIterable<Record<string, unknown>>, model: string, nonExecutableTool?: string,
+): AsyncGenerator<StreamChunk> {
   const blocks = new Map<number, Block>()
   const usage: TokenUsage = { inputTokens: 0, outputTokens: 0 }
   let started = false
@@ -119,6 +122,11 @@ export async function* translate(events: AsyncIterable<Record<string, unknown>>,
     }
     if (!started) return malformed('event precedes message_start')
     if (event.type === 'content_block_start') {
+      const native = object(event.content_block)
+      // 原始tool_use起点即拒绝，避免半个合成调用进入assembler或工具调度。
+      if (nonExecutableTool !== undefined && native.type === 'tool_use' && native.name === nonExecutableTool) {
+        return malformed('不可执行的延迟工具兼容声明被调用')
+      }
       const wireIndex = indexOf(event)
       if (blocks.has(wireIndex) || reason !== undefined) return malformed('block starts after settlement or repeats an index')
       const block = startBlock(event, blocks.size)

@@ -5,7 +5,8 @@ import { createPaperAccount, readPaperSnapshot } from '../src/web/paper-data.ts'
 const meta = { revision: 0, asOf: 1, pricingStatus: 'empty', historyLimit: 100, historyTruncated: false,
   policy: { makerFeeRate: '0.0002', takerFeeRate: '0.0005', maxLeverage: 20, marginModel: 'simplified-cross',
     fundingSettlement: false, liquidation: false, limitFillModel: 'sampled-crossing' } }
-const snapshot = { account: null, positions: [], orders: [], trades: [], ledger: [], risk: [], equity: [], statistics: null, meta }
+const snapshot = { account: null, positions: [], orders: [], trades: [], closedTrades: [], ledger: [], risk: [], equity: [],
+  statistics: null, meta }
 const draft = { name: '练习账户', initialCapital: 10000, asset: 'USDT' as const }
 const signal = new AbortController().signal
 

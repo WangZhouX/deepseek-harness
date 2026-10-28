@@ -58,6 +58,27 @@
     - id: paper-tools
       name: '@deepseek-ai/dsh-host-paper-trading/tools'
 
+    # 指标查询复用网页公式，直接读取公开行情，不产生模拟交易。
+    - id: indicator-tools
+      name: '@deepseek-ai/dsh-host-market-web/indicator-tools'
+      config:
+        inputCandles: 500
+        maxCandles: 10000
+        warmupCandles: 1000
+        maxRegions: 80
+        maxIndicators: 8
+        maxSamples: 50
+        maxResponseBytes: 131072
+        requestTimeoutMs: 30000
+        analytics:
+          maxTrades: 100000
+          maxTradePages: 20
+          maxTradeWindowMs: 21600000
+          maxCells: 4000
+
+    - id: paper-actor-names
+      name: '@deepseek-ai/dsh-host-market-web/paper-actor-names'
+
     # 人用网页与模拟接口共用HTTP服务，账本服务由整个智能体团队共享。
     - id: market-http
       name: cordis:group

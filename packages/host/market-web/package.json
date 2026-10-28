@@ -23,6 +23,18 @@
     "./paper-http": {
       "default": "./lib/types/paper-http.js",
       "types": "./lib/types/paper-http.d.ts"
+    },
+    "./paper-actor-names": {
+      "default": "./lib/types/paper-actor-names.js",
+      "types": "./lib/types/paper-actor-names.d.ts"
+    },
+    "./indicators": {
+      "types": "./lib/types/indicators/index.d.ts",
+      "default": "./lib/types/indicators/index.js"
+    },
+    "./indicator-tools": {
+      "types": "./lib/types/indicator-tools.d.ts",
+      "default": "./lib/types/indicator-tools.js"
     }
   },
   "files": [
@@ -43,11 +55,24 @@
   },
   "peerDependencies": {
     "@deepseek-ai/cordis": "workspace:~",
+    "@deepseek-ai/dsh-api-session-controller": "workspace:*",
+    "@deepseek-ai/dsh-session": "workspace:*",
+    "@deepseek-ai/dsh-session-persistence": "workspace:*",
     "@deepseek-ai/dsh-host-market-binance": "workspace:*",
-    "@deepseek-ai/dsh-host-webserver": "workspace:*"
+    "@deepseek-ai/dsh-host-webserver": "workspace:*",
+    "@deepseek-ai/dsh-agent": "workspace:*",
+    "@deepseek-ai/dsh-tools": "workspace:*"
   },
   "devDependencies": {
     "@deepseek-ai/cordis": "workspace:~",
+    "@deepseek-ai/dsh-api-session-controller": "workspace:*",
+    "@deepseek-ai/dsh-session-persistence": "workspace:*",
+    "@deepseek-ai/dsh-agent": "workspace:*",
+    "@deepseek-ai/dsh-agent-loop-testkit": "workspace:*",
+    "@deepseek-ai/dsh-llm": "workspace:*",
+    "@deepseek-ai/dsh-session": "workspace:*",
+    "@deepseek-ai/dsh-system-prompt": "workspace:*",
+    "@deepseek-ai/dsh-tools": "workspace:*",
     "@deepseek-ai/cordis-plugin-include": "workspace:~",
     "@deepseek-ai/cordis-plugin-loader": "workspace:~",
     "@deepseek-ai/dsh-host-market-binance": "workspace:*",

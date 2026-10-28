@@ -6,7 +6,7 @@ let draft: PaperAccountDraft | null = null
 /** 未创建账户的展示快照；保存草稿不会生成账户资金或交易记录。 */
 export const emptyPaperSnapshot: PaperSnapshot = {
   meta: null,
-  account: null, positions: [], orders: [], trades: [], ledger: [], risk: [], equity: [], statistics: null,
+  account: null, positions: [], orders: [], trades: [], closedTrades: [], ledger: [], risk: [], equity: [], statistics: null,
 }
 
 /**

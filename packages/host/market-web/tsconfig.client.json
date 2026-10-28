@@ -16,6 +16,11 @@
     "src/web/navigation.ts",
     "src/web/site-header.ts",
     "src/web/paper-navigation.ts",
+    "src/web/paper-decision-types.ts",
+    "src/web/paper-decision-decode.ts",
+    "src/web/paper-decision-data.ts",
+    "src/web/paper-decisions.ts",
+    "src/web/locales/paper-decisions.ts",
     "src/web/paper-page.ts",
     "src/web/paper-types.ts",
     "src/web/paper-session.ts",
@@ -74,7 +79,12 @@
     "src/indicators/free-book.ts",
     "src/web/paper-data.ts",
     "src/web/paper-decode.ts",
-    "src/web/locales/paper-data.ts"
+    "src/web/locales/paper-data.ts",
+    "src/indicators/catalog.ts",
+    "src/indicators/parameter-ranges.ts",
+    "src/indicators/parameters.ts",
+    "src/indicators/calendar.ts",
+    "src/indicators/trade-pagination.ts"
   ],
   "references": [
     {

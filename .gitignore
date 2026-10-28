@@ -50,3 +50,18 @@ worktrees/
 .agents/worktrees/
 .typert-*/
 native/system/test/bin/
+
+# 本地维护备份与私有运行数据不进入个人源码仓库。
+**/.maintenance-*/
+.candle-archive-attempt-*/
+.env.*
+!.env.example
+!.env.*.example
+*.log
+*.har
+*.db
+*.db-*
+*.sqlite
+*.sqlite-*
+*.private.*
+.claude/settings*.json

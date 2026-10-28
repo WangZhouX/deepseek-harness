@@ -27,6 +27,10 @@
       "types": "./lib/types/tools.d.ts",
       "default": "./lib/types/tools.js"
     },
+    "./actor-names": {
+      "types": "./lib/types/actor-names.d.ts",
+      "default": "./lib/types/actor-names.js"
+    },
     "./src/*": "./src/*"
   },
   "files": [

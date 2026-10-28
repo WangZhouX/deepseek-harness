@@ -4,6 +4,8 @@ import { brandString } from '@deepseek-ai/dsh-brand'
 import type { ExecutionQuoteLevel } from '@deepseek-ai/dsh-host-market-binance'
 import { defineTool, type InferValue, type ParameterSchemaSpec, type ToolExecution, type ValueSchemaSpec } from '@deepseek-ai/dsh-tools'
 import { PAPER_RECORDS_PAGE_LIMIT } from './index.ts'
+import { registerPaperMarketTools } from './market-tools.ts'
+import { registerDecisionTools } from './decision-tools.ts'
 import type { PaperActor, PaperActorId, PaperRecordId, PaperRequestId } from './types.ts'
 
 /** 模拟交易工具插件名。 */
@@ -147,6 +149,8 @@ function actorFor(ctx: Context, exec: ToolExecution): PaperActor {
  * @param ctx - 工具及账本服务所在的插件上下文。
  */
 export function apply(ctx: Context): void {
+  registerPaperMarketTools(ctx)
+  registerDecisionTools(ctx)
   ctx.tools.register(defineTool({
     name: 'paper_market',
     description: '读取USDⓈ-M合约的当前公开执行报价：标记价格、最优买卖价与数量、报价时间和完整价格数量规则。下单前结合paper_account检查资金、杠杆与交易限制；数量按基础资产计，金额保留普通十进制字符串。此工具仅查询公开行情，不创建账户或提交订单；结果省略全量深度。',

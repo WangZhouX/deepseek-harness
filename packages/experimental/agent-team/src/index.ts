@@ -5,7 +5,10 @@ import z from '@deepseek-ai/schemastery'
 import type { Agent } from '@deepseek-ai/dsh-agent'
 import type {} from '@deepseek-ai/dsh-session-persistence'
 import { createUserMessage } from '@deepseek-ai/dsh-llm'
-import { steerHostSubagentPrompt } from '@deepseek-ai/dsh-subagent/internal'
+import { HOST_PROMPT_BEFORE_ACCEPT_PROTOCOL as SUBAGENT_HOST_BEFORE_ACCEPT_PROTOCOL } from '@deepseek-ai/dsh-subagent'
+import { HOST_PROMPT_BEFORE_ACCEPT_PROTOCOL, steerHostSubagentPrompt } from '@deepseek-ai/dsh-subagent/internal'
+import type { HostPromptBeforeAccept } from '@deepseek-ai/dsh-subagent/internal'
+
 import { TeamActivity } from './activity.ts'
 import { errorMessage, TeamError } from './error.ts'
 import { TeamJournal } from './journal.ts'
@@ -18,7 +21,7 @@ import { TeamId, TeamTaskId } from './types.ts'
 import type {
   Config,
   CreateTeamTaskRequest,
-  SendTeamMessageRequest,
+  SendTeamMessageRequest as SendTeamMessageBaseRequest,
   SendTeamMessageResult,
   SpawnTeammateRequest,
   SpawnTeammateResult,
@@ -32,6 +35,15 @@ export type * from './types.ts'
 export type { TeamMembership } from './roster.ts'
 export { TeamId, TeamMessageId, TeamTaskId } from './types.ts'
 export { TeamError } from './error.ts'
+
+/** 同进程宿主请求；客户端共享基础字段不引用Host Agent或可执行回调。 */
+export type SendTeamMessageRequest = SendTeamMessageBaseRequest & {
+  /** 目标准备完成、原消息入inbox之前的复核；编号不证明接纳，回调副作用由宿主负责。 */
+  readonly beforeAccept?: HostPromptBeforeAccept
+}
+
+/** 同进程接纳前回调的运行时版本；依赖该保证的宿主必须拒绝缺少此导出的旧产物。 */
+export const TEAM_BEFORE_ACCEPT_PROTOCOL = 1
 
 declare module '@deepseek-ai/cordis' {
   interface Context {
@@ -74,6 +86,9 @@ export class TeamService extends Service {
 
   constructor(ctx: Context, config: Config = {}) {
     super(ctx, 'agentTeams')
+    if (SUBAGENT_HOST_BEFORE_ACCEPT_PROTOCOL !== 1 || HOST_PROMPT_BEFORE_ACCEPT_PROTOCOL !== 1) {
+      throw new TeamError('host admission requires matching subagent root and internal protocol version 1', 'TEAM_ADMISSION_PROTOCOL')
+    }
     this.config = {
       maxMembers: positiveLimit('maxMembers', config.maxMembers ?? DEFAULT_MAX_MEMBERS),
       maxTasks: positiveLimit('maxTasks', config.maxTasks ?? DEFAULT_MAX_TASKS),
@@ -235,13 +250,28 @@ export class TeamService extends Service {
       throw new TeamError(`team message exceeds ${this.config.maxMessageBytes} bytes`, 'TEAM_MESSAGE_TOO_LARGE')
     }
     const source = { kind: 'agent-message' as const, form: 'relay' as const, senderSessionId: caller.id }
+    const admission = request.beforeAccept
+    const beforeAccept: HostPromptBeforeAccept | undefined = admission === undefined ? undefined : async (agent, id) => {
+      const finalCheck = await admission(agent, id)
+      // 必须由inbox拥有者在最后一次await之后同步调用，sender可与冷恢复使用的Lead不同。
+      return (): undefined => {
+        if (typeof finalCheck === 'function') finalCheck()
+        request.signal.throwIfAborted()
+        if (this.roster.membership(caller).root !== root || resolveActiveMember(root, this.journal.state(root), request.target).id !== target.id) {
+          throw new TeamError('the prepared Team sender or target is no longer current', 'TEAM_NOT_MEMBER')
+        }
+        return undefined
+      }
+    }
     let messageId
     if (target.id === root.id) {
       const input = createUserMessage({ content, source })
+      const finalCheck = beforeAccept === undefined ? undefined : await beforeAccept(root, input.id)
+      if (typeof finalCheck === 'function') finalCheck()
       root.steer(input)
       messageId = input.id
     } else {
-      messageId = await steerHostSubagentPrompt(this.ctx.subagents, root, target.id, content, source, request.signal)
+      messageId = await steerHostSubagentPrompt(this.ctx.subagents, root, target.id, content, source, request.signal, beforeAccept)
     }
     this.activity.notify(membership.id)
     return { messageId }

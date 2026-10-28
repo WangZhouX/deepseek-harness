@@ -129,6 +129,8 @@ Lead 可以停止 teammate 的当前轮次，而不会删除其排队的消息�
 
 `sendMessage()` 检查确切调用方的成员身份，拒绝自发消息，并限制包含发送者前缀的完整 UTF-8 内容大小。它返回现有 inbox 身份，并仅在接收后发出 Team activity。目标保存带真实 `senderSessionId` 的 `agent-message` source；首个内容块为 `Team message from <name>:`。这些发送不写入新的 `team/message/queued` 或 `team/message/delivered` 记录。Team 不额外保证同目标发送顺序；投递顺序由目标 inbox 管理。客户端使用普通 Agent 消息标题和图标展示这些消息；正文保留发送者名称。
 
+同进程宿主可通过 root 入口的 `SendTeamMessageRequest` 提供 `beforeAccept(agent, messageId)`，在目标准备完成、原消息进入 inbox 之前复核自己的权限。预生成编号仅用于关联，不证明已接纳。回调拒绝时该消息不会进入 inbox，回调自身副作用由宿主负责。回调可返回仅验证或抛错、返回值为 `undefined` 的同步最终复核函数，不得在其中执行异步工作或持久写入。最后一次 await 结束后，inbox 拥有者同步执行最终复核，重查取消、实际 sender 成员关系及确切在线目标，期间不再让出执行后投递。Teammate 回调持有继续执行输入锁，不得等待对同一目标的递归发送或排空；Lead 使用直接 inbox 路径。`TEAM_BEFORE_ACCEPT_PROTOCOL` 及匹配的 subagent root/internal 导出标识确实执行回调的实现，依赖该保证的宿主必须拒绝旧产物。客户端安全的 types 入口保留基础请求字段，不引用 Host Agent 类型或回调。回调不增加模型工具字段、提示正文或持久事件。
+
 投递给 Lead 时直接调用 `Agent.steer()`。投递给 teammate 时使用 continuation owner 的 host-only Steer 路径；该路径会保留 Team 发送者 source，同时授权 Lead-to-child edge 并冷恢复 inactive target。sibling 消息绝不会通过公开的相邻 Agent 消息操作伪装成 Lead。
 
 ### 共享任务板

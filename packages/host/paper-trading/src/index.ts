@@ -5,11 +5,14 @@ import type { ExecutionQuote } from '@deepseek-ai/dsh-host-market-binance'
 import { executeCommand, reconcile } from './engine.ts'
 import { project, publicOrder, publicTrade } from './projection.ts'
 import { PaperRepository } from './repository.ts'
-import type { EnginePolicy, PaperActor, PaperCommand, PaperReceipt, PaperRecordsPage, PaperRecordsQuery, PaperSnapshot } from './types.ts'
+import { parsePaperDecisionsQuery, parseRecordPaperDecision } from './decision.ts'
+import type { EnginePolicy, PaperActor, PaperActorId, PaperActorNameResolver, PaperCommand, PaperDecisionReceipt,
+  PaperDecisionsPage, PaperDecisionsQuery, PaperReceipt, PaperRecordsPage, PaperRecordsQuery, PaperSnapshot, RecordPaperDecision } from './types.ts'
 
 export type * from './types.ts'
 export { EngineError } from './engine.ts'
 export { PaperRepositoryError } from './repository.ts'
+export { PaperDecisionError } from './decision.ts'
 
 declare module '@deepseek-ai/cordis' {
   interface Context { paperTrading: PaperTrading }
@@ -62,6 +65,7 @@ export default class PaperTrading extends Service {
   private chain: Promise<void> = Promise.resolve()
   private updateTask: Promise<void> | undefined
   private timer: ReturnType<typeof setInterval> | undefined
+  private readonly actorNameDirectory: { current?: { resolve: PaperActorNameResolver } } = {}
 
   constructor(ctx: Context, private readonly config: Config) {
     if (config.snapshotHistoryLimit > config.maxRecords) {
@@ -91,6 +95,37 @@ export default class PaperTrading extends Service {
     const repository = await this.initialized
     this.activeSignal(signal).throwIfAborted()
     return project(repository.read(), this.config, Date.now(), this.config.snapshotHistoryLimit)
+  }
+
+  /**
+   * 注册唯一只读名称目录；提供者通过ctx.effect管理返回的卸载函数。
+   * @param resolver - 按可信主体编号批量返回名称的只读提供者。
+   * @returns 移除本次注册的幂等卸载函数。
+   */
+  registerActorNameResolver(resolver: PaperActorNameResolver): () => void {
+    this.lifetime.signal.throwIfAborted()
+    if (this.actorNameDirectory.current !== undefined) {
+      throw new PaperTradingError('invalid-config', '模拟交易名称目录只能注册一个提供者。')
+    }
+    const registration = { resolve: resolver }
+    this.actorNameDirectory.current = registration
+    return () => { if (this.actorNameDirectory.current === registration) delete this.actorNameDirectory.current }
+  }
+
+  /**
+   * 读取名称目录，不读取或写入账本；未挂载目录时返回空映射。
+   * @param actors - 消费端当前结果中已经认证的完整主体。
+   * @param signal - 本次读取的取消信号，同时受服务卸载控制。
+   * @returns 按主体编号关联的名称；未返回的编号保留存储名称。
+   */
+  async resolveActorNames(actors: readonly PaperActor[], signal: AbortSignal): Promise<ReadonlyMap<PaperActorId, string>> {
+    const active = this.activeSignal(signal)
+    active.throwIfAborted()
+    const registration = this.actorNameDirectory.current
+    if (registration === undefined) return new Map()
+    const names = await registration.resolve(actors, active)
+    active.throwIfAborted()
+    return names
   }
 
   /**
@@ -150,6 +185,35 @@ export default class PaperTrading extends Service {
     }
   }
 
+  /**
+   * 共用交易串行队列记录决策，提交前验证关联委托，不请求行情或改变资金。
+   * @param input - 含幂等编号、轮次、理由和数据时间的独立决策。
+   * @param actor - 消费端认证并构造的可信操作主体。
+   * @param signal - 提交前取消时不新增日志；已提交请求仍可重放。
+   * @returns 持久化事实、关联委托当前状态及幂等标记。
+   */
+  async recordDecision(input: RecordPaperDecision, actor: PaperActor, signal: AbortSignal): Promise<PaperDecisionReceipt> {
+    const request = parseRecordPaperDecision(input)
+    const owner = { ...actor }
+    const active = this.activeSignal(signal)
+    return this.enqueue((database) => {
+      active.throwIfAborted()
+      return database.recordDecision(request, owner, this.config.maxRecords, Date.now())
+    })
+  }
+
+  /**
+   * 读取独立决策日志；sequence锚点保证并发追加不重复上一页。
+   * @param input - 每页1至200条，可按合约、主体和轮次筛选。
+   * @returns 倒序日志及更早记录游标。
+   */
+  async decisions(input: PaperDecisionsQuery): Promise<PaperDecisionsPage> {
+    const query = parsePaperDecisionsQuery(input)
+    const repository = await this.initialized
+    this.lifetime.signal.throwIfAborted()
+    return repository.decisions(query)
+  }
+
   private async initialize(): Promise<PaperRepository> {
     const repository = await PaperRepository.open(this.config.databasePath)
     this.timer = setInterval(() => { this.requestUpdate() }, this.config.updateIntervalMs)
@@ -187,7 +251,7 @@ export default class PaperTrading extends Service {
     return quotes
   }
 
-  private enqueue<T>(operation: (database: PaperRepository) => Promise<T>): Promise<T> {
+  private enqueue<T>(operation: (database: PaperRepository) => T | Promise<T>): Promise<T> {
     if (this.lifetime.signal.aborted) return Promise.reject(new Error('模拟交易服务已卸载。'))
     const result = this.chain.then(async () => {
       const database = await this.initialized

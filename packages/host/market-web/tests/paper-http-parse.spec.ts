@@ -1,6 +1,6 @@
 /** 模拟交易HTTP只接受明确命令与有界历史查询。 */
 import { describe, expect, it } from 'vitest'
-import { parsePaperCommand, parsePaperRecordsQuery } from '../src/paper-http-parse.ts'
+import { parsePaperCommand, parsePaperDecisionsQuery, parsePaperRecordsQuery } from '../src/paper-http-parse.ts'
 
 const create = { operation: 'create-account', requestId: 'request-1', name: '练习账户', initialCapital: '1000', asset: 'USDT' }
 describe('模拟命令解析', () => {
@@ -38,4 +38,34 @@ describe('模拟记录查询解析', () => {
   it.each(['', 'kind=positions&limit=20', 'kind=orders&limit=0', 'kind=orders&limit=201', 'kind=orders&limit=1.5',
     'kind=orders&limit=1e2', 'kind=orders&limit=20&limit=20', 'kind=orders&limit=20&x=1', 'kind=orders&limit=20&cursor='])
   ('拒绝未知、重复或无界查询 %s', (value) => { expect(() => parsePaperRecordsQuery(new URLSearchParams(value))).toThrow() })
+})
+
+describe('模拟决策查询解析', () => {
+  it('页长显式提供，游标与筛选参数保持原值', () => {
+    expect(parsePaperDecisionsQuery(new URLSearchParams('limit=1'))).toEqual({ limit: 1 })
+    expect(parsePaperDecisionsQuery(new URLSearchParams('limit=200&cursor=0&symbol=BTC_USDT&actorId=agent:one&roundId=round-1')))
+      .toEqual({ limit: 200, cursor: '0', symbol: 'BTC_USDT', actorId: 'agent:one', roundId: 'round-1' })
+    expect(parsePaperDecisionsQuery(new URLSearchParams('limit=2&cursor=9007199254740991')))
+      .toEqual({ limit: 2, cursor: '9007199254740991' })
+    expect(parsePaperDecisionsQuery(new URLSearchParams({ limit: '1', symbol: 'A'.repeat(80),
+      actorId: 'a'.repeat(128), roundId: 'r'.repeat(128) })))
+      .toEqual({ limit: 1, symbol: 'A'.repeat(80), actorId: 'a'.repeat(128), roundId: 'r'.repeat(128) })
+  })
+
+  it.each(['', 'limit=', 'limit=0', 'limit=201', 'limit=1.5', 'limit=1e2', 'limit=-1',
+    'limit=9007199254740992', 'limit=1&kind=orders', 'limit=1&actor=forged', 'limit=1&limit=2',
+    'limit=1&cursor=', 'limit=1&cursor=-1', 'limit=1&cursor=1.5', 'limit=1&cursor=1e2',
+    'limit=1&cursor=abc', 'limit=1&cursor=01', 'limit=1&cursor=9007199254740992', 'limit=1&cursor=1&cursor=2',
+    'limit=1&symbol=', 'limit=1&symbol=btcusdt', 'limit=1&symbol=BTC-USDT', 'limit=1&symbol=A&symbol=B',
+    'limit=1&actorId=', 'limit=1&actorId=agent%2Fone', 'limit=1&actorId=a&actorId=b',
+    'limit=1&roundId=', 'limit=1&roundId=round%20one', 'limit=1&roundId=a&roundId=b',
+  ])('拒绝未知、重复或无效的决策查询：%s', (value) => {
+    expect(() => parsePaperDecisionsQuery(new URLSearchParams(value))).toThrow()
+  })
+
+  it.each([{ symbol: 'A'.repeat(81) }, { symbol: 'BTCUSDT\n' }, { actorId: 'a'.repeat(129) },
+    { actorId: 'agent\n' }, { roundId: 'r'.repeat(129) }, { roundId: 'round\n' },
+    { cursor: '1\n' }, { limit: '1\n' }])('拒绝超长或含换行的决策筛选：%j', (patch) => {
+    expect(() => parsePaperDecisionsQuery(new URLSearchParams({ limit: '1', ...patch }))).toThrow()
+  })
 })

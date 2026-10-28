@@ -66,6 +66,8 @@ kind: "package-reference"
 
 ### 失败与恢复
 
+仅供宿主使用的 Queue 与 Steer 适配器接受 `beforeAccept(agent, messageId)`。继续执行管理器在冷准备和图片校验后调用回调。回调可返回仅验证或抛错、返回值为 `undefined` 的同步最终复核函数，不得在其中执行异步工作或持久写入。最后一次 await 结束后，管理器同步调用该函数，重查取消、确切在线 parent 与目标及关闭状态，期间不再让出执行后投递同一条预生成消息。拒绝时该消息未接纳，回调副作用仍由宿主负责。回调持有目标输入锁，不得等待对同一目标的递归投递或排空。root 与 internal 入口均导出 `HOST_PROMPT_BEFORE_ACCEPT_PROTOCOL`，供宿主拒绝混合或旧产物。模型消息和持久 Session 数据不暴露该回调。
+
 缺少 `agents` 服务时，启动请求以 `CONTINUATION_UNAVAILABLE` 拒绝；运行时可用但父级缺失或被替换时，以 `UNAUTHORIZED` 拒绝。未实现任何执行方法的提供方会在注册时以 `UNSUPPORTED_CAPABILITY` 被拒绝；请求不受支持的能力会以同一码使创建失败。调用方信号仅取消尚未发布的工作；发布后通过 `dispose()` 取消该次 activation，并等待其后代（包括正在启动的后代）及其资源清理完成。`result` 在清理与通知结束后完成，携带输出、可选结构化数据与停止原因；结果捕获故障在清理后使其拒绝。清理失败使 `dispose()` 拒绝，并将生命周期结束事件标记为失败；结果 promise 与父级通知保留已捕获的执行结果。
 
 -----

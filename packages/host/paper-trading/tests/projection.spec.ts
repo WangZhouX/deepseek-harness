@@ -24,7 +24,7 @@ function order(type: 'market' | 'limit' = 'market') {
 describe('账本公开投影', () => {
   it('空账本保留明确能力与状态时刻', () => {
     const snapshot = project(initialState(1000), policy, 1100, 5)
-    expect(snapshot).toMatchObject({ account: null, positions: [], orders: [], trades: [], ledger: [], statistics: null,
+    expect(snapshot).toMatchObject({ account: null, positions: [], orders: [], trades: [], closedTrades: [], ledger: [], statistics: null,
       meta: { asOf: 1000, pricingStatus: 'empty', historyLimit: 5, historyTruncated: false,
         policy: { fundingSettlement: false, liquidation: false, limitFillModel: 'sampled-crossing' } } })
   })

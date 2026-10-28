@@ -187,6 +187,8 @@ describe('指标偏好输入校验', () => {
     ['参考合约为空', 'smt-divergence', { peerSymbol: '', left: 3, right: 3, minSeparation: 5, maxSeparation: 60 }],
     ['参考合约为小写', 'smt-divergence', { peerSymbol: 'ethusdt', left: 3, right: 3, minSeparation: 5, maxSeparation: 60 }],
     ['参考合约含空格', 'smt-divergence', { peerSymbol: 'ETH USDT', left: 3, right: 3, minSeparation: 5, maxSeparation: 60 }],
+    ['参考合约尾随换行', 'smt-divergence', { peerSymbol: 'ETHUSDT\n', left: 3, right: 3, minSeparation: 5, maxSeparation: 60 }],
+    ['参考合约尾随回车换行', 'smt-divergence', { peerSymbol: 'ETHUSDT\r\n', left: 3, right: 3, minSeparation: 5, maxSeparation: 60 }],
     ['参考合约含路径', 'smt-divergence', { peerSymbol: '../ETHUSDT', left: 3, right: 3, minSeparation: 5, maxSeparation: 60 }],
     ['参考合约过长', 'smt-divergence', { peerSymbol: 'A'.repeat(81), left: 3, right: 3, minSeparation: 5, maxSeparation: 60 }],
     ['SMT间隔逆序', 'smt-divergence', { peerSymbol: 'ETHUSDT', left: 3, right: 3, minSeparation: 61, maxSeparation: 60 }],

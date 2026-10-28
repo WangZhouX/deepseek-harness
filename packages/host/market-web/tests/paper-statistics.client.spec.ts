@@ -17,7 +17,8 @@ const statistics: PaperStatistics = {
 }
 
 function snapshot(overrides: Partial<PaperSnapshot> = {}): PaperSnapshot {
-  return { meta: null, account, statistics, positions: [], orders: [], trades: [], ledger: [], risk: [], equity: [], ...overrides }
+  return { meta: null, account, statistics, positions: [], orders: [], trades: [], closedTrades: [], ledger: [], risk: [],
+    equity: [], ...overrides }
 }
 
 let disposers: (() => void)[] = []

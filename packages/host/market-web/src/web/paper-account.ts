@@ -1,14 +1,16 @@
 /** 模拟账户总览与异步创建表单；资金只使用服务读取后的快照。 */
 import { detailUrl } from './detail-navigation.ts'
 import { paperAccountText as text } from './locales/paper-account.ts'
+import { paperRecordsText } from './locales/paper-records.ts'
 import { openPaperDialog } from './paper-dialog.ts'
 import { paperUrl } from './paper-navigation.ts'
 import type { PaperAccount, PaperAccountDraft, PaperSnapshot } from './paper-types.ts'
-import { escapePaperHtml as escape, paperDate, paperMoney } from './paper-ui.ts'
+import { escapePaperHtml as escape, paperDate, paperMoney, paperNumber, renderPaperActor } from './paper-ui.ts'
 
 type FieldKey = keyof PaperAccountDraft
 type Errors = Partial<Record<FieldKey, string>>
 interface PreviewRow { readonly id: string; readonly cells: readonly string[] }
+type ActivityView = 'positions' | 'orders'
 const metricKeys: readonly Exclude<keyof PaperAccount, 'name' | 'asset'>[] = [
   'initialCapital', 'balance', 'equity', 'available', 'margin', 'frozen', 'unrealizedPnl', 'realizedPnl', 'fees', 'funding',
 ]
@@ -22,7 +24,7 @@ function contractLink(record: { product: 'usdm' | 'coinm'; symbol: string }): st
   return `<a data-account-contract href="${escape(href)}">${escape(record.symbol)}</a>`
 }
 
-function preview(view: 'positions' | 'orders' | 'trades', columns: readonly string[], rows: readonly PreviewRow[], hasAccount: boolean): string {
+function preview(view: 'positions' | 'orders' | 'trades', columns: readonly string[], rows: readonly PreviewRow[], hasAccount: boolean, tabbed = false): string {
   const titles = { positions: text.positions, orders: text.orders, trades: text.trades }
   const labels = { positions: text.positionsLink, orders: text.ordersLink, trades: text.tradesLink }
   const emptyTitles = { positions: text.emptyPositions, orders: text.emptyOrders, trades: text.emptyTrades }
@@ -30,9 +32,9 @@ function preview(view: 'positions' | 'orders' | 'trades', columns: readonly stri
     ? { positions: text.noPositions, orders: text.noOrders, trades: text.noTrades }
     : { positions: text.emptyPositionsDescription, orders: text.emptyOrdersDescription, trades: text.emptyTradesDescription }
   const content = rows.length > 0
-    ? `<div class="table-scroll" tabindex="0" role="region" aria-labelledby="paper-${view}-heading"><table class="paper-table"><thead><tr>${columns.map(label => `<th scope="col">${label}</th>`).join('')}</tr></thead><tbody>${rows.map(row => `<tr data-account-record="${escape(row.id)}">${row.cells.map(cell => `<td>${cell}</td>`).join('')}</tr>`).join('')}</tbody></table></div>`
+    ? `<div class="table-scroll" tabindex="0" role="region" aria-labelledby="paper-${view}-heading"><table class="paper-table paper-overview-table"><thead><tr>${columns.map(label => `<th scope="col">${label}</th>`).join('')}</tr></thead><tbody>${rows.map(row => `<tr data-account-record="${escape(row.id)}">${row.cells.map(cell => `<td>${cell}</td>`).join('')}</tr>`).join('')}</tbody></table></div>`
     : `<div class="paper-preview"><h3>${emptyTitles[view]}</h3><p>${descriptions[view]}</p></div>`
-  return `<section class="data-panel" data-account-preview="${view}" aria-labelledby="paper-${view}-heading"><div class="table-heading"><h2 id="paper-${view}-heading">${titles[view]}</h2><a href="${paperUrl(view)}">${labels[view]}</a></div>${content}</section>`
+  return `<section class="${tabbed ? 'paper-account-panel' : 'data-panel'}" data-account-preview="${view}" ${tabbed ? `role="tabpanel" id="paper-${view}-panel" aria-labelledby="paper-${view}-tab"${view === 'orders' ? ' hidden' : ''}` : `aria-labelledby="paper-${view}-heading"`}><div class="table-heading"><h2 id="paper-${view}-heading">${titles[view]}</h2><a href="${paperUrl(view)}">${labels[view]}</a></div>${content}</section>`
 }
 
 function pnlClass(value: number): string {
@@ -47,23 +49,32 @@ function overview(snapshot: PaperSnapshot, draft: PaperAccountDraft | null): str
     return `<div><dt>${text.metrics[key]}</dt><dd data-account-metric="${key}" class="${tone}">${account === null ? text.placeholder : escape(paperMoney(account[key], account.asset))}</dd></div>`
   }).join('')
   const positions = snapshot.positions.slice(0, 5).map(record => ({ id: record.id, cells: [contractLink(record), text.sides[record.side],
-    escape(paperMoney(record.quantity, record.quantityAsset)),
-    `<span class="${pnlClass(record.unrealizedPnl)}">${escape(paperMoney(record.unrealizedPnl, record.pnlAsset))}</span>`] }))
+    escape(paperMoney(record.quantity, record.quantityAsset)), escape(paperMoney(record.entryPrice, record.priceAsset)),
+    escape(paperMoney(record.markPrice, record.priceAsset)),
+    `<span class="${pnlClass(record.unrealizedPnl)}">${escape(paperMoney(record.unrealizedPnl, record.pnlAsset))}</span>`,
+    escape(paperMoney(record.margin, record.marginAsset)), `${paperNumber(record.leverage, 0)} ${paperRecordsText.leverageSuffix}`,
+    renderPaperActor(record.actor)] }))
   const orders = snapshot.orders.filter(record => record.status === 'new' || record.status === 'partial').slice(0, 5)
     .map(record => ({ id: record.id, cells: [
-      contractLink(record), text.sides[record.side],
+      contractLink(record), text.sides[record.side], paperRecordsText.orderType[record.type],
       record.price === null ? text.marketPrice : escape(paperMoney(record.price, record.priceAsset)),
-      escape(paperMoney(record.quantity, record.quantityAsset)), escape(paperMoney(record.filled, record.quantityAsset))] }))
-  const trades = [...snapshot.trades].sort((left, right) => right.occurredAt - left.occurredAt).slice(0, 5)
+      escape(paperMoney(record.quantity, record.quantityAsset)), escape(paperMoney(record.filled, record.quantityAsset)),
+      paperRecordsText.orderStatus[record.status],
+      renderPaperActor(record.actor)] }))
+  const trades = [...snapshot.closedTrades].sort((left, right) => right.closedAt - left.closedAt).slice(0, 5)
     .map(record => ({ id: record.id, cells: [
-      escape(paperDate(record.occurredAt)), contractLink(record), text.sides[record.side],
-      escape(paperMoney(record.price, record.priceAsset)), escape(paperMoney(record.quantity, record.quantityAsset)),
-      escape(paperMoney(record.amount, record.amountAsset)), escape(paperMoney(record.fee, record.feeAsset))] }))
+      escape(paperDate(record.closedAt)), contractLink(record), text.sides[record.side],
+      escape(paperMoney(record.quantity, record.quantityAsset)), escape(paperMoney(record.exitPrice, record.priceAsset)),
+      `<span class="${pnlClass(record.netPnl)}">${escape(paperMoney(record.netPnl, record.pnlAsset))}</span>`,
+      escape(paperMoney(record.fee, record.feeAsset))] }))
   return `<section class="data-panel" aria-labelledby="paper-account-heading"><div class="table-heading"><h2 id="paper-account-heading">${text.summary}</h2><span class="count">${account === null ? text.notCreated : escape(account.name)}</span></div>
     <dl class="paper-metrics">${metrics}</dl>${account === null ? `<div class="paper-empty"><h3>${text.emptyTitle}</h3><p>${text.emptyDescription}</p></div>` : ''}
     ${draft === null ? '' : `<p class="paper-note">${account === null ? text.draftSaved : text.accountDraftSaved}</p>`}
     <div class="paper-settings-footer"><a data-account-settings href="${paperUrl('settings')}">${text.settings}</a>${links()}</div></section>
-    <div class="paper-previews">${preview('positions', text.positionColumns, positions, account !== null)}${preview('orders', text.orderColumns, orders, account !== null)}</div>
+    <section class="data-panel paper-account-activity" aria-label="${text.activity}"><div class="paper-account-tabs" role="tablist" aria-label="${text.activity}">
+      <button type="button" role="tab" id="paper-positions-tab" aria-controls="paper-positions-panel" aria-selected="true" tabindex="0" data-account-tab="positions">${text.positionTab(snapshot.positions.length)}</button>
+      <button type="button" role="tab" id="paper-orders-tab" aria-controls="paper-orders-panel" aria-selected="false" tabindex="-1" data-account-tab="orders">${text.orderTab(snapshot.orders.filter(record => record.status === 'new' || record.status === 'partial').length)}</button>
+    </div>${preview('positions', text.positionColumns, positions, account !== null, true)}${preview('orders', text.orderColumns, orders, account !== null, true)}</section>
     ${preview('trades', text.tradeColumns, trades, account !== null)}<p class="paper-note">${text.previewNote}</p>`
 }
 
@@ -89,7 +100,7 @@ function settings(snapshot: PaperSnapshot, draft: PaperAccountDraft | null): str
  * @param draft - 当前网页会话中已保存的配置草稿。
  * @param onSaveDraft - 用户确认保存或清空后的草稿回调，null 表示只清空草稿。
  * @param onCreateAccount - 提交创建并重新读取服务快照；失败时拒绝Promise。
- * @returns 保留表单节点的快照更新与幂等卸载方法。
+ * @returns 保留总览页签、表格滚动和表单焦点的快照更新与幂等卸载方法。
  */
 export function mountPaperAccount(container: HTMLElement, view: 'overview' | 'settings', snapshot: PaperSnapshot,
   draft: PaperAccountDraft | null, onSaveDraft: (draft: PaperAccountDraft | null) => void,
@@ -100,39 +111,74 @@ export function mountPaperAccount(container: HTMLElement, view: 'overview' | 'se
   surface.innerHTML = view === 'overview' ? overview(snapshot, draft) : settings(snapshot, draft)
   container.append(surface)
   const events = new AbortController()
-  if (view === 'overview') return {
-    update(next) {
-      if (events.signal.aborted) return
-      const replacement = container.ownerDocument.createElement('div')
-      replacement.innerHTML = overview(next, draft)
-      ;(surface.querySelector('.count') as HTMLElement).textContent = (replacement.querySelector('.count') as HTMLElement).textContent
-      for (const metric of surface.querySelectorAll<HTMLElement>('[data-account-metric]')) {
-        const nextMetric = replacement.querySelector(`[data-account-metric="${metric.dataset['accountMetric']}"]`) as HTMLElement
-        metric.textContent = nextMetric.textContent
-        metric.className = nextMetric.className
+  if (view === 'overview') {
+    const tablist = surface.querySelector('[role="tablist"]') as HTMLElement
+    const tabs = [...tablist.querySelectorAll<HTMLButtonElement>('[data-account-tab]')]
+    const selectTab = (selected: ActivityView, focus = false) => {
+      for (const tab of tabs) {
+        const active = tab.dataset['accountTab'] === selected
+        tab.setAttribute('aria-selected', String(active))
+        tab.tabIndex = active ? 0 : -1
+        ;(surface.querySelector(`[data-account-preview="${tab.dataset['accountTab']}"]`) as HTMLElement).hidden = !active
+        if (active && focus) tab.focus({ preventScroll: true })
       }
-      const currentEmpty = surface.querySelector('.paper-empty')
-      const nextEmpty = replacement.querySelector('.paper-empty')
-      if (currentEmpty === null && nextEmpty !== null) (surface.querySelector('.paper-metrics') as HTMLElement).after(nextEmpty)
-      else if (nextEmpty === null) currentEmpty?.remove()
-      const note = surface.querySelector('section > .paper-note')
-      if (note !== null) note.textContent = (replacement.querySelector('section > .paper-note') as HTMLElement).textContent
-      for (const preview of surface.querySelectorAll<HTMLElement>('[data-account-preview]')) {
-        const selector = `[data-account-preview="${preview.dataset['accountPreview']}"]`
-        const currentContent = preview.lastElementChild as HTMLElement
-        const nextContent = (replacement.querySelector(selector) as HTMLElement).lastElementChild as HTMLElement
-        if (currentContent.className !== nextContent.className) currentContent.replaceWith(nextContent)
-        else if (currentContent.innerHTML !== nextContent.innerHTML) {
-          const focused = currentContent.querySelector<HTMLAnchorElement>('a:focus')
-          const href = focused?.getAttribute('href')
-          const recordId = focused?.closest<HTMLTableRowElement>('tr')?.dataset['accountRecord']
-          currentContent.innerHTML = nextContent.innerHTML
-          if (href !== undefined) [...currentContent.querySelectorAll<HTMLAnchorElement>('a')].find(link =>
-            link.closest<HTMLTableRowElement>('tr')?.dataset['accountRecord'] === recordId && link.getAttribute('href') === href)?.focus({ preventScroll: true })
+    }
+    tablist.addEventListener('click', (event) => {
+      if (!(event.target instanceof Element)) return
+      const selected = event.target.closest<HTMLButtonElement>('[data-account-tab]')?.dataset['accountTab']
+      if (selected === 'positions' || selected === 'orders') selectTab(selected)
+    }, { signal: events.signal })
+    tablist.addEventListener('keydown', (event) => {
+      const index = tabs.findIndex(tab => tab === event.target)
+      if (index < 0) return
+      let next: number
+      if (event.key === 'ArrowRight') next = (index + 1) % tabs.length
+      else if (event.key === 'ArrowLeft') next = (index + tabs.length - 1) % tabs.length
+      else if (event.key === 'Home') next = 0
+      else if (event.key === 'End') next = tabs.length - 1
+      else return
+      event.preventDefault()
+      selectTab(tabs[next]?.dataset['accountTab'] === 'orders' ? 'orders' : 'positions', true)
+    }, { signal: events.signal })
+    return {
+      update(next) {
+        if (events.signal.aborted) return
+        const replacement = container.ownerDocument.createElement('div')
+        replacement.innerHTML = overview(next, draft)
+        for (const tab of tabs) tab.textContent = (replacement.querySelector(`[data-account-tab="${tab.dataset['accountTab']}"]`) as HTMLElement).textContent
+        ;(surface.querySelector('.count') as HTMLElement).textContent = (replacement.querySelector('.count') as HTMLElement).textContent
+        for (const metric of surface.querySelectorAll<HTMLElement>('[data-account-metric]')) {
+          const nextMetric = replacement.querySelector(`[data-account-metric="${metric.dataset['accountMetric']}"]`) as HTMLElement
+          metric.textContent = nextMetric.textContent
+          metric.className = nextMetric.className
         }
-      }
-    },
-    dispose() { events.abort(); surface.remove() },
+        const currentEmpty = surface.querySelector('.paper-empty')
+        const nextEmpty = replacement.querySelector('.paper-empty')
+        if (currentEmpty === null && nextEmpty !== null) (surface.querySelector('.paper-metrics') as HTMLElement).after(nextEmpty)
+        else if (nextEmpty === null) currentEmpty?.remove()
+        const note = surface.querySelector('section > .paper-note')
+        if (note !== null) note.textContent = (replacement.querySelector('section > .paper-note') as HTMLElement).textContent
+        for (const preview of surface.querySelectorAll<HTMLElement>('[data-account-preview]')) {
+          const selector = `[data-account-preview="${preview.dataset['accountPreview']}"]`
+          const currentContent = preview.lastElementChild as HTMLElement
+          const nextContent = (replacement.querySelector(selector) as HTMLElement).lastElementChild as HTMLElement
+          if (currentContent.className !== nextContent.className) currentContent.replaceWith(nextContent)
+          else if (currentContent.innerHTML !== nextContent.innerHTML) {
+            const scrollLeft = currentContent.scrollLeft
+            const scrollTop = currentContent.scrollTop
+            const focused = currentContent.querySelector<HTMLAnchorElement>('a:focus')
+            const href = focused?.getAttribute('href')
+            const recordId = focused?.closest<HTMLTableRowElement>('tr')?.dataset['accountRecord']
+            currentContent.innerHTML = nextContent.innerHTML
+            if (href !== undefined) [...currentContent.querySelectorAll<HTMLAnchorElement>('a')].find(link =>
+              link.closest<HTMLTableRowElement>('tr')?.dataset['accountRecord'] === recordId && link.getAttribute('href') === href)?.focus({ preventScroll: true })
+            currentContent.scrollLeft = scrollLeft
+            currentContent.scrollTop = scrollTop
+          }
+        }
+      },
+      dispose() { events.abort(); surface.remove() },
+    }
   }
   const form = surface.querySelector('form') as HTMLFormElement
   const status = form.querySelector('[role="status"]') as HTMLElement

@@ -1,14 +1,15 @@
 // @vitest-environment jsdom
 /** 模拟账户仅管理配置草稿，并显示快照中的账户资金与记录。 */
+import type { PaperActorId } from '@deepseek-ai/dsh-host-paper-trading/types'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { mountPaperAccount } from '../src/web/paper-account.ts'
 import type { PaperAccountDraft, PaperRecordId, PaperSnapshot } from '../src/web/paper-types.ts'
 
 const empty: PaperSnapshot = {
-  meta: null, account: null, positions: [], orders: [], trades: [], ledger: [], risk: [], equity: [], statistics: null,
+  meta: null, account: null, positions: [], orders: [], trades: [], closedTrades: [], ledger: [], risk: [], equity: [], statistics: null,
 }
 const draft: PaperAccountDraft = { name: '练习账户', initialCapital: 10000, asset: 'USDC' }
-const actor = { kind: 'human', name: '人工' } as const
+const actor = { kind: 'human', name: '人工', id: 'human:web' as PaperActorId } as const
 const snapshot: PaperSnapshot = { ...empty,
   account: { name: '账户甲', asset: 'USDC', initialCapital: 5000, balance: 0, equity: 4800, available: 4200,
     margin: 500, frozen: 100, unrealizedPnl: -200, realizedPnl: 50, fees: 4, funding: -1 },
@@ -20,6 +21,10 @@ const snapshot: PaperSnapshot = { ...empty,
   trades: [{ id: 't1' as PaperRecordId, orderId: 'o1' as PaperRecordId, product: 'usdm', symbol: 'ETHUSDT', side: 'long',
     price: 3200, quantity: 1, amount: 3200, fee: 1.28, occurredAt: 1700000000000, actor,
     quantityAsset: 'ETH', priceAsset: 'USDT', amountAsset: 'USDT', feeAsset: 'USDT' }],
+  closedTrades: [{ id: 'closed-1' as PaperRecordId, orderId: 'closed-order-1' as PaperRecordId, product: 'usdm', symbol: 'SOLUSDT', side: 'long',
+    entryPrice: 100, exitPrice: 110, quantity: 1, amount: 110, fee: 0.105, realizedPnl: 10, netPnl: 9.895,
+    openedAt: 1700000000000, closedAt: 1700000060000, actor, closeActor: actor, actors: [actor],
+    quantityAsset: 'SOL', priceAsset: 'USDT', amountAsset: 'USDT', feeAsset: 'USDT', pnlAsset: 'USDT' }],
 }
 let root: HTMLElement
 let dispose: (() => void) | undefined
@@ -158,13 +163,13 @@ describe('账户草稿设置', () => {
   })
 
   it('同一合约的多笔成交按记录编号保留链接焦点', () => {
-    const trade = snapshot.trades[0]!
-    const data = { ...snapshot, trades: [trade, { ...trade, id: 't2' as PaperRecordId, occurredAt: trade.occurredAt + 1 }] }
+    const trade = snapshot.closedTrades[0]!
+    const data = { ...snapshot, closedTrades: [trade, { ...trade, id: 't2' as PaperRecordId, closedAt: trade.closedAt + 1 }] }
     const handle = mountPaperAccount(root, 'overview', data, null, save, vi.fn(async () => {}))
     dispose = () => { handle.dispose() }
     const links = root.querySelectorAll<HTMLAnchorElement>('[data-account-preview="trades"] [data-account-contract]')
     links[1]!.focus()
-    handle.update({ ...data, trades: data.trades.map(row => ({ ...row, fee: 2 })) })
+    handle.update({ ...data, closedTrades: data.closedTrades.map(row => ({ ...row, fee: 2 })) })
     expect(document.activeElement).toBe(root.querySelectorAll('[data-account-preview="trades"] [data-account-contract]')[1])
   })
 
@@ -330,6 +335,64 @@ describe('账户草稿设置', () => {
 })
 
 describe('账户总览', () => {
+  it('持仓与当前委托共用通栏页签，支持键盘并在轮询后保留选择、焦点与滚动', () => {
+    const handle = mountPaperAccount(root, 'overview', snapshot, null, save, vi.fn(async () => {}))
+    dispose = handle.dispose
+    const tabs = [...root.querySelectorAll<HTMLButtonElement>('[role="tablist"] [role="tab"]')]
+    expect(tabs.map(tab => tab.textContent)).toEqual(['持仓（1）', '当前委托（1）'])
+    expect(tabs[0]?.getAttribute('aria-selected')).toBe('true')
+    const positions = root.querySelector<HTMLElement>('[data-account-preview="positions"]')!
+    const orders = root.querySelector<HTMLElement>('[data-account-preview="orders"]')!
+    expect(positions.hidden).toBe(false)
+    expect(orders.hidden).toBe(true)
+    expect(positions.getAttribute('role')).toBe('tabpanel')
+    expect(positions.getAttribute('aria-labelledby')).toBe(tabs[0]!.id)
+    expect([...positions.querySelectorAll('th')].map(cell => cell.textContent)).toEqual([
+      '合约', '方向', '数量', '开仓均价', '标记价格', '浮动盈亏', '保证金', '杠杆', '操作来源',
+    ])
+    expect(positions.querySelector('[data-paper-actor]')?.getAttribute('title')).toBe('人工 · 人工 · human:web')
+    tabs[0]!.focus()
+    tabs[0]!.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowRight', bubbles: true, cancelable: true }))
+    expect(tabs[1]!.getAttribute('aria-selected')).toBe('true')
+    expect(positions.hidden).toBe(true)
+    expect(orders.hidden).toBe(false)
+    expect(document.activeElement).toBe(tabs[1])
+    const scroll = orders.querySelector<HTMLElement>('.table-scroll')!
+    scroll.scrollLeft = 180
+    scroll.focus()
+    handle.update({ ...snapshot, orders: [{ ...snapshot.orders[0]!, filled: 1.5 },
+      { ...snapshot.orders[0]!, id: 'o2' as PaperRecordId }] })
+    expect(root.querySelectorAll('[role="tab"]')[1]).toBe(tabs[1])
+    expect(tabs[1]!.textContent).toBe('当前委托（2）')
+    expect(tabs[1]!.getAttribute('aria-selected')).toBe('true')
+    expect(document.activeElement).toBe(scroll)
+    expect(scroll.scrollLeft).toBe(180)
+    expect(orders.hidden).toBe(false)
+    tabs[1]!.focus()
+    tabs[1]!.dispatchEvent(new KeyboardEvent('keydown', { key: 'Home', bubbles: true, cancelable: true }))
+    expect(tabs[0]!.getAttribute('aria-selected')).toBe('true')
+    tabs[0]!.dispatchEvent(new KeyboardEvent('keydown', { key: 'End', bubbles: true, cancelable: true }))
+    expect(tabs[1]!.getAttribute('aria-selected')).toBe('true')
+    tabs[1]!.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowLeft', bubbles: true, cancelable: true }))
+    expect(tabs[0]!.getAttribute('aria-selected')).toBe('true')
+    tabs[1]!.click()
+    expect(tabs[1]!.getAttribute('aria-selected')).toBe('true')
+  })
+
+  it('近期记录只展示已结束的持仓与净盈亏，不包含原始开仓成交', () => {
+    mount('overview', snapshot)
+    const recent = root.querySelector('[data-account-preview="trades"]')!
+    expect(recent.textContent).toContain('近期已平仓交易')
+    expect(recent.textContent).toContain('净盈亏')
+    expect(recent.textContent).toContain('SOLUSDT')
+    expect(recent.textContent).not.toContain('ETHUSDT')
+    expect(recent.querySelector('.paper-positive')?.textContent).toBe('9.895 USDT')
+    dispose?.()
+    mount('overview', { ...snapshot, closedTrades: [] })
+    expect(root.querySelector('[data-account-preview="trades"]')?.textContent).toContain('暂无已平仓交易')
+    expect(root.querySelector('[data-account-preview="trades"]')?.textContent).toContain('未结束的交易请在持仓列表查看')
+  })
+
   it('无账户的资金使用破折号，草稿不被显示成已创建资金', () => {
     mount('overview', empty, draft)
     expect([...root.querySelectorAll('.paper-metrics dd')].every(item => item.textContent === '—')).toBe(true)
@@ -337,7 +400,7 @@ describe('账户总览', () => {
     expect(root.textContent).toContain('草稿已保存，尚未创建账户')
     expect(root.textContent).toContain('暂无持仓')
     expect(root.textContent).toContain('暂无当前委托')
-    expect(root.textContent).toContain('暂无成交')
+    expect(root.textContent).toContain('暂无已平仓交易')
     expect(root.querySelector('[data-account-settings]')?.getAttribute('href')).toBe('#/paper/settings')
     expect(root.querySelector('a[href="#/paper/overview"]')).not.toBeNull()
     expect(root.innerHTML).toMatchSnapshot('空账户总览与草稿')
@@ -374,12 +437,12 @@ describe('账户总览', () => {
 
   it('只列当前委托，按时间展示最近五笔成交，并转义快照名称和合约', () => {
     const order = snapshot.orders[0]!
-    const trade = snapshot.trades[0]!
+    const trade = snapshot.closedTrades[0]!
     const attack = '<img src=x onerror=alert(1)>'
     mount('overview', { ...snapshot, account: { ...snapshot.account!, name: attack },
       positions: [{ ...snapshot.positions[0]!, symbol: attack, side: 'long' }],
       orders: [{ ...order, status: 'filled' }, { ...order, status: 'cancelled' }, { ...order, status: 'new', price: null }],
-      trades: Array.from({ length: 7 }, (_, index) => ({ ...trade, symbol: `ETH${index}`, side: 'short', occurredAt: 1700000000000 + index })) })
+      closedTrades: Array.from({ length: 7 }, (_, index) => ({ ...trade, symbol: `ETH${index}`, side: 'short', closedAt: 1700000000000 + index })) })
     expect(root.querySelector('img')).toBeNull()
     expect(root.textContent).toContain(attack)
     expect(root.querySelectorAll('[data-account-preview="orders"] tbody tr')).toHaveLength(1)
@@ -393,7 +456,7 @@ describe('账户总览', () => {
     mount('overview', { ...empty, account: snapshot.account }, draft)
     expect(root.textContent).toContain('当前没有持仓')
     expect(root.textContent).toContain('当前没有待成交委托')
-    expect(root.textContent).toContain('当前没有成交记录')
+    expect(root.textContent).toContain('持仓全部平仓后展示交易结果')
     for (const view of ['positions', 'orders', 'trades']) expect(root.querySelector(`a[href="#/paper/${view}"]`)).not.toBeNull()
     expect(root.textContent).not.toContain('尚未创建账户')
     expect(root.textContent).toContain('账户已创建，资金与交易记录以服务账本为准')

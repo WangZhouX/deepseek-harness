@@ -2,7 +2,7 @@
 import type { CandleInterval } from '@deepseek-ai/dsh-host-market-binance'
 import type { DetailRoute } from './detail.ts'
 import { parseLocation, routeUrl } from './navigation.ts'
-import { parsePaperRoute, paperUrl } from './paper-navigation.ts'
+import { parsePaperActorScope, parsePaperRoute, paperUrl } from './paper-navigation.ts'
 
 const intervals: readonly string[] = ['1m', '3m', '5m', '15m', '30m', '1h', '2h', '4h', '6h', '8h', '12h', '1d', '3d', '1w', '1M']
 
@@ -25,14 +25,14 @@ export function parseDetailRoute(hash: string): DetailRoute | null {
   const interval = params.get('interval') ?? '15m'
   const candidate = params.get('return') ?? '#/contracts'
   const paper = parsePaperRoute(candidate)
-  const returnTo = paper !== null ? paperUrl(paper)
+  const returnTo = paper !== null ? paperUrl(paper, parsePaperActorScope(candidate))
     : /^#\/(contracts|gainers|losers)(?:\?|$)/.test(candidate) ? routeUrl(parseLocation(candidate)) : '#/contracts'
   return { product: match[1] as DetailRoute['product'], symbol,
     interval: (intervals.includes(interval) ? interval : '15m') as CandleInterval, returnTo }
 }
 
 /**
- * 生成合约详情链接；返回列表时保留查询状态，模拟栏目保留栏目身份。
+ * 生成合约详情链接；返回列表时保留查询状态，模拟栏目保留栏目与成员范围。
  * @param route - 合约、周期与返回栏目地址。
  * @returns 本应用详情片段。
  */

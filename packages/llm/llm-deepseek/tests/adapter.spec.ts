@@ -117,7 +117,7 @@ describe('direct Messages HTTP', () => {
     await assemble(llm.stream(options({ messages: [user(), changes], tools })))
     expect(http.requests[0]).toMatchObject({
       headers: { 'anthropic-beta': 'mid-conversation-tool-changes-2026-07-01' },
-      body: { tools: [{ name: 'search', defer_loading: true }], messages: [
+      body: { tools: [{ name: 'search', defer_loading: true }, { name: 'DeepSeekDeferredToolPlaceholderV1' }], messages: [
         { role: 'user' }, { role: 'system', content: [{ type: 'tool_addition', tool: { type: 'tool_reference', name: 'search' } }] },
       ] },
     })

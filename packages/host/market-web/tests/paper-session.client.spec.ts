@@ -16,7 +16,7 @@ describe('模拟账户草稿会话', () => {
     expect(getPaperSession()).toEqual({ draft: null })
     expect(emptyPaperSnapshot).toEqual({
       meta: null,
-      account: null, positions: [], orders: [], trades: [], ledger: [], risk: [], equity: [], statistics: null,
+      account: null, positions: [], orders: [], trades: [], closedTrades: [], ledger: [], risk: [], equity: [], statistics: null,
     })
   })
 
@@ -41,6 +41,7 @@ describe('模拟账户草稿会话', () => {
     expect(getPaperSession().draft).toBeNull()
     expect(emptyPaperSnapshot.orders).toEqual([])
     expect(emptyPaperSnapshot.trades).toEqual([])
+    expect(emptyPaperSnapshot.closedTrades).toEqual([])
     expect(emptyPaperSnapshot.ledger).toEqual([])
     expect(emptyPaperSnapshot.risk).toEqual([])
     expect(emptyPaperSnapshot.equity).toEqual([])

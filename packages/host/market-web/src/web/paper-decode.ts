@@ -1,6 +1,7 @@
 /** 模拟账本 HTTP JSON 的严格校验；服务金额在展示前转换为有限数值。 */
 import { paperDataText } from './locales/paper-data.ts'
-import type { PaperAccount, PaperActor, PaperEquityPoint, PaperLedgerEntry, PaperOrder, PaperPosition, PaperRecordId,
+import type { PaperActorId } from '@deepseek-ai/dsh-host-paper-trading/types'
+import type { PaperAccount, PaperActor, PaperClosedTrade, PaperEquityPoint, PaperLedgerEntry, PaperOrder, PaperPosition, PaperRecordId,
   PaperRiskEvent, PaperSnapshot, PaperSnapshotMeta, PaperStatistics, PaperTrade } from './paper-types.ts'
 
 function invalid(): never { throw new Error(paperDataText.invalidResponse) }
@@ -32,11 +33,11 @@ function array<T>(value: unknown, parse: (entry: unknown) => T): T[] {
 }
 function actor(value: unknown): PaperActor {
   const row = record(value)
-  string(row.id)
-  for (const key of ['agentId', 'sessionId', 'callId', 'rootCallId']) {
-    if (row[key] !== undefined) string(row[key])
-  }
-  return { kind: choice(row.kind, ['human', 'agent']), name: string(row.name) }
+  return { kind: choice(row.kind, ['human', 'agent']), id: string(row.id) as PaperActorId, name: string(row.name),
+    ...row.agentId === undefined ? {} : { agentId: string(row.agentId) },
+    ...row.sessionId === undefined ? {} : { sessionId: string(row.sessionId) },
+    ...row.callId === undefined ? {} : { callId: string(row.callId) },
+    ...row.rootCallId === undefined ? {} : { rootCallId: string(row.rootCallId) } }
 }
 function account(value: unknown): PaperAccount | null {
   if (value === null) return null
@@ -71,6 +72,17 @@ function trade(value: unknown): PaperTrade {
     price: decimal(row.price), quantity: decimal(row.quantity), amount: decimal(row.amount), fee: decimal(row.fee),
     occurredAt: integer(row.occurredAt, 0), actor: actor(row.actor), quantityAsset: string(row.quantityAsset),
     priceAsset: string(row.priceAsset), amountAsset: string(row.amountAsset), feeAsset: string(row.feeAsset) }
+}
+function closedTrade(value: unknown): PaperClosedTrade {
+  const row = record(value)
+  return { id: string(row.id) as PaperRecordId, orderId: string(row.orderId) as PaperRecordId,
+    product: choice(row.product, ['usdm']), symbol: string(row.symbol), side: choice(row.side, ['long', 'short']),
+    quantity: decimal(row.quantity), entryPrice: decimal(row.entryPrice), exitPrice: decimal(row.exitPrice),
+    amount: decimal(row.amount), fee: decimal(row.fee), realizedPnl: decimal(row.realizedPnl), netPnl: decimal(row.netPnl),
+    openedAt: integer(row.openedAt, 0), closedAt: integer(row.closedAt, 0), actor: actor(row.actor),
+    closeActor: actor(row.closeActor), actors: array(row.actors, actor), quantityAsset: string(row.quantityAsset),
+    priceAsset: string(row.priceAsset), amountAsset: string(row.amountAsset), feeAsset: string(row.feeAsset),
+    pnlAsset: string(row.pnlAsset) }
 }
 function ledgerEntry(value: unknown): PaperLedgerEntry {
   const row = record(value)
@@ -117,6 +129,7 @@ function meta(value: unknown): PaperSnapshotMeta {
 export function decodePaperSnapshot(value: unknown): PaperSnapshot {
   const row = record(value)
   return { account: account(row.account), positions: array(row.positions, position), orders: array(row.orders, order),
-    trades: array(row.trades, trade), ledger: array(row.ledger, ledgerEntry), risk: array(row.risk, riskEvent),
+    trades: array(row.trades, trade), closedTrades: array(row.closedTrades, closedTrade), ledger: array(row.ledger, ledgerEntry),
+    risk: array(row.risk, riskEvent),
     equity: array(row.equity, equityPoint), statistics: statistics(row.statistics), meta: meta(row.meta) }
 }

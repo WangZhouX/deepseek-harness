@@ -1,16 +1,14 @@
 /** 模拟交易人用页面的展示快照与配置草稿；不包含交易执行或持久化协议。 */
 import type { Branded } from '@deepseek-ai/dsh-brand'
+import type { PaperActor as LedgerActor } from '@deepseek-ai/dsh-host-paper-trading/types'
 import type { PaperView } from './paper-navigation.ts'
 
 /** 展示记录的稳定编号。 */
 export type PaperRecordId = Branded<'PaperRecordId'>
 /** 提供表格的模拟栏目。 */
-export type PaperTableView = Exclude<PaperView, 'overview' | 'statistics' | 'settings'>
+export type PaperTableView = Exclude<PaperView, 'overview' | 'decisions' | 'statistics' | 'settings'>
 /** 操作来源展示信息。 */
-export interface PaperActor {
-  readonly kind: 'human' | 'agent'
-  readonly name: string
-}
+export type PaperActor = Readonly<LedgerActor>
 /** 合约持仓方向。 */
 export type PaperSide = 'long' | 'short'
 /** 账户汇总展示值，金额单位由asset指定。 */
@@ -83,6 +81,31 @@ export interface PaperTrade {
   readonly amountAsset: string
   readonly feeAsset: string
 }
+/** 已完全平仓的交易展示记录；fee为开平仓手续费合计，netPnl为扣费后的已实现盈亏。 */
+export interface PaperClosedTrade {
+  readonly id: PaperRecordId
+  readonly orderId: PaperRecordId
+  readonly product: 'usdm' | 'coinm'
+  readonly symbol: string
+  readonly side: PaperSide
+  readonly quantity: number
+  readonly entryPrice: number
+  readonly exitPrice: number
+  readonly amount: number
+  readonly fee: number
+  readonly realizedPnl: number
+  readonly netPnl: number
+  readonly openedAt: number
+  readonly closedAt: number
+  readonly actor: PaperActor
+  readonly closeActor: PaperActor
+  readonly actors: readonly PaperActor[]
+  readonly quantityAsset: string
+  readonly priceAsset: string
+  readonly amountAsset: string
+  readonly feeAsset: string
+  readonly pnlAsset: string
+}
 /** 资金流水展示记录。 */
 export interface PaperLedgerEntry {
   readonly id: PaperRecordId
@@ -129,6 +152,7 @@ export interface PaperSnapshot {
   readonly positions: readonly PaperPosition[]
   readonly orders: readonly PaperOrder[]
   readonly trades: readonly PaperTrade[]
+  readonly closedTrades: readonly PaperClosedTrade[]
   readonly ledger: readonly PaperLedgerEntry[]
   readonly risk: readonly PaperRiskEvent[]
   readonly equity: readonly PaperEquityPoint[]

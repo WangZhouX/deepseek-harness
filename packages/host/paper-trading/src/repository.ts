@@ -2,16 +2,23 @@
 import { DatabaseSync } from 'node:sqlite'
 import { mkdir, open } from 'node:fs/promises'
 import { dirname, resolve } from 'node:path'
+import { randomUUID } from 'node:crypto'
 import { assertNever } from '@deepseek-ai/dsh-util-values'
 import { initialState } from './state.ts'
 import type { EngineState } from './state.ts'
 import { parsePaperReceipt, parsePaperState } from './repository-codec.ts'
-import type { PaperActorId, PaperCommand, PaperReceipt } from './types.ts'
+import { decisionInputText, decisionOrder, PaperDecisionError, parsePaperDecisionsQuery, parseRecordPaperDecision,
+  parseStoredPaperDecision, publicDecision } from './decision.ts'
+import type { StoredPaperDecision } from './decision.ts'
+import type { PaperActor, PaperActorId, PaperCommand, PaperDecisionReceipt, PaperDecisionsPage, PaperDecisionsQuery,
+  PaperReceipt, RecordPaperDecision } from './types.ts'
 
 /** 模拟账本专用数据库的应用标识。 */
 export const PAPER_APPLICATION_ID = 0x44534850
 /** 物理表结构版本；不兼容版本拒绝打开。 */
-export const PAPER_SCHEMA_VERSION = 1
+export const PAPER_SCHEMA_VERSION = 2
+
+const decisionTable = 'CREATE TABLE paper_decisions (sequence INTEGER PRIMARY KEY, actor_id TEXT NOT NULL, request_id TEXT NOT NULL, symbol TEXT NOT NULL, round_id TEXT NOT NULL, input TEXT NOT NULL, value TEXT NOT NULL, UNIQUE(actor_id, request_id)) STRICT'
 
 /** 数据库损坏、关闭或幂等冲突的可识别诊断。 */
 export class PaperRepositoryError extends Error {
@@ -90,12 +97,18 @@ export class PaperRepository {
         throw new PaperRepositoryError('database-invalid', '指定数据库没有模拟账本标识且非空，拒绝覆盖。')
       }
       const fresh = applicationId === 0 && tables.length === 0 && version === 0
-      if (!fresh && version !== PAPER_SCHEMA_VERSION) {
+      if (!fresh && version !== 1 && version !== PAPER_SCHEMA_VERSION) {
         throw new PaperRepositoryError('database-invalid', `模拟账本数据库版本${String(version)}不受支持。`)
       }
-      if (!fresh && (tables.length !== 2 || !tables.some(table => table.name === 'paper_state')
-        || !tables.some(table => table.name === 'paper_commands'))) {
+      const expectedTables = version === 1 ? ['paper_state', 'paper_commands'] : ['paper_state', 'paper_commands', 'paper_decisions']
+      if (!fresh && (tables.length !== expectedTables.length || expectedTables.some(name => !tables.some(table => table.name === name)))) {
         throw new PaperRepositoryError('database-invalid', '模拟账本数据库表缺失或包含未知表。')
+      }
+      const repository = new PaperRepository(db)
+      // 旧账本校验必须先于迁移；验证失败时不创建日志表，也不改动原始JSON。
+      if (!fresh) {
+        repository.validateStructure(version === 1 ? 1 : 2)
+        repository.validateLedger()
       }
       db.exec('PRAGMA journal_mode = WAL')
       db.exec('PRAGMA synchronous = FULL')
@@ -104,6 +117,7 @@ export class PaperRepository {
         try {
           db.exec('CREATE TABLE paper_state (singleton INTEGER PRIMARY KEY CHECK(singleton = 1), value TEXT NOT NULL) STRICT')
           db.exec('CREATE TABLE paper_commands (actor_id TEXT NOT NULL, request_id TEXT NOT NULL, command TEXT NOT NULL, receipt TEXT NOT NULL, PRIMARY KEY(actor_id, request_id)) STRICT')
+          db.exec(decisionTable)
           db.prepare('INSERT INTO paper_state(singleton, value) VALUES(1, ?)').run(JSON.stringify(initialState(Date.now())))
           db.exec(`PRAGMA application_id = ${PAPER_APPLICATION_ID}`)
           db.exec(`PRAGMA user_version = ${PAPER_SCHEMA_VERSION}`)
@@ -113,9 +127,11 @@ export class PaperRepository {
           throw error
         }
       }
-      const repository = new PaperRepository(db)
-      repository.read()
-      for (const row of db.prepare('SELECT receipt FROM paper_commands').all()) decode(row.receipt, parsePaperReceipt)
+      if (version === 1) repository.migrateDecisions()
+      repository.validateStructure(2)
+      repository.validateLedger()
+      const state = repository.read()
+      for (const row of db.prepare('SELECT * FROM paper_decisions').all()) repository.decisionRow(row, state)
       return repository
     } catch (error) {
       db.close()
@@ -178,6 +194,63 @@ export class PaperRepository {
     this.transaction(() => { this.writeState(operation(this.read())) })
   }
 
+  /**
+   * 在独立事务内记录决策并共用可信主体幂等规则，不改动资金状态或命令回执。
+   * @param input - 已验证或直接调用的完整决策请求。
+   * @param actor - 消费端构造的可信操作主体。
+   * @param maxRecords - 沿用服务配置的独立日志容量，达到时明确拒绝新增。
+   * @param now - 服务提交时刻，Unix毫秒。
+   * @returns 持久化决策与首次提交或重放标记。
+   */
+  recordDecision(input: RecordPaperDecision, actor: PaperActor, maxRecords: number, now: number): PaperDecisionReceipt {
+    const request = parseRecordPaperDecision(input)
+    return this.transaction(() => {
+      const original = this.db.prepare('SELECT * FROM paper_decisions WHERE actor_id = ? AND request_id = ?').get(actor.id, request.requestId)
+      const state = this.read()
+      if (original !== undefined) {
+        const saved = this.decisionRow(original, state)
+        if (decisionInputText(saved) !== decisionInputText(request)) {
+          throw new PaperRepositoryError('idempotency-conflict', '幂等请求编号已经用于不同决策内容。')
+        }
+        return { decision: publicDecision(saved, state.orders), replayed: true }
+      }
+      const count = this.db.prepare('SELECT COUNT(*) AS count, COALESCE(MAX(sequence), 0) AS last FROM paper_decisions').get()
+      if (typeof count?.count !== 'number' || typeof count.last !== 'number' || !Number.isSafeInteger(count.last + 1)) {
+        throw new PaperRepositoryError('database-invalid', '模拟决策日志序号损坏或已超出安全范围。')
+      }
+      if (count.count >= maxRecords) throw new PaperDecisionError('record-capacity', '模拟决策日志已达到记录容量，拒绝新增且保留全部历史。')
+      decisionOrder(request, actor, state.orders)
+      const decision = parseStoredPaperDecision({ ...request, id: `decision:${randomUUID()}`, occurredAt: now, actor })
+      this.db.prepare('INSERT INTO paper_decisions(sequence, actor_id, request_id, symbol, round_id, input, value) VALUES(?, ?, ?, ?, ?, ?, ?)')
+        .run(count.last + 1, actor.id, request.requestId, request.symbol, request.roundId,
+          decisionInputText(request), JSON.stringify(decision))
+      return { decision: publicDecision(decision, state.orders), replayed: false }
+    })
+  }
+
+  /**
+   * 按递减序号读取日志，新增记录不会移动下一页的锚点。
+   * @param input - 有界分页、上一页游标及可组合筛选。
+   * @returns 当前页与更早记录的游标。
+   */
+  decisions(input: PaperDecisionsQuery): PaperDecisionsPage {
+    this.ensureOpen()
+    const query = parsePaperDecisionsQuery(input)
+    const where: string[] = []
+    const values: (number | string)[] = []
+    if (query.cursor !== undefined) { where.push('sequence < ?'); values.push(Number(query.cursor)) }
+    if (query.symbol !== undefined) { where.push('symbol = ?'); values.push(query.symbol) }
+    if (query.actorId !== undefined) { where.push('actor_id = ?'); values.push(query.actorId) }
+    if (query.roundId !== undefined) { where.push('round_id = ?'); values.push(query.roundId) }
+    values.push(query.limit + 1)
+    const rows = this.db.prepare(`SELECT * FROM paper_decisions${where.length === 0 ? '' : ` WHERE ${where.join(' AND ')}`} ORDER BY sequence DESC LIMIT ?`).all(...values)
+    const state = this.read()
+    const page = rows.slice(0, query.limit)
+    const last = page.at(-1)
+    return { records: page.map(row => publicDecision(this.decisionRow(row, state), state.orders)),
+      nextCursor: rows.length > query.limit && last !== undefined ? String(last.sequence) : null }
+  }
+
   /** 关闭数据库；重复调用不会再次释放连接。 */
   close(): void {
     if (this.closed) return
@@ -187,6 +260,58 @@ export class PaperRepository {
 
   private writeState(state: EngineState): void {
     this.db.prepare('UPDATE paper_state SET value = ? WHERE singleton = 1').run(JSON.stringify(state))
+  }
+
+  private validateLedger(): void {
+    this.read()
+    for (const row of this.db.prepare('SELECT receipt FROM paper_commands').all()) decode(row.receipt, parsePaperReceipt)
+  }
+
+  private validateStructure(version: 1 | 2): void {
+    const definitions: Record<string, readonly (readonly [string, string, number, number])[]> = {
+      paper_state: [['singleton', 'INTEGER', 0, 1], ['value', 'TEXT', 1, 0]],
+      paper_commands: [['actor_id', 'TEXT', 1, 1], ['request_id', 'TEXT', 1, 2], ['command', 'TEXT', 1, 0], ['receipt', 'TEXT', 1, 0]],
+      ...(version === 1 ? {} : { paper_decisions: [['sequence', 'INTEGER', 0, 1], ['actor_id', 'TEXT', 1, 0],
+        ['request_id', 'TEXT', 1, 0], ['symbol', 'TEXT', 1, 0], ['round_id', 'TEXT', 1, 0], ['input', 'TEXT', 1, 0], ['value', 'TEXT', 1, 0]] }),
+    }
+    const tables = this.db.prepare('PRAGMA table_list').all()
+    for (const [table, expected] of Object.entries(definitions)) {
+      const columns = this.db.prepare(`PRAGMA table_info(${table})`).all()
+      if (tables.find(value => value.name === table)?.strict !== 1 || columns.length !== expected.length
+        || expected.some(([name, type, notnull, pk], index) => {
+          const column = columns[index]
+          return column === undefined || column.name !== name || column.type !== type || column.notnull !== notnull || column.pk !== pk
+        })) {
+        throw new PaperRepositoryError('database-invalid', `模拟账本数据库表${table}结构损坏。`)
+      }
+      if (table === 'paper_state') continue
+      const indexes = this.db.prepare(`PRAGMA index_list(${table})`).all()
+      const unique = indexes.some((index) => {
+        if (index.unique !== 1 || index.partial !== 0 || typeof index.name !== 'string') return false
+        const keys = this.db.prepare('SELECT name FROM pragma_index_info(?) ORDER BY seqno').all(index.name)
+        return keys.length === 2 && keys[0]?.name === 'actor_id' && keys[1]?.name === 'request_id'
+      })
+      if (!unique) throw new PaperRepositoryError('database-invalid', `模拟账本数据库表${table}的幂等唯一约束损坏。`)
+    }
+  }
+
+  private migrateDecisions(): void {
+    this.transaction(() => {
+      this.validateLedger()
+      this.db.exec(decisionTable)
+      this.db.exec(`PRAGMA user_version = ${PAPER_SCHEMA_VERSION}`)
+    })
+  }
+
+  private decisionRow(row: Record<string, unknown>, state: EngineState): StoredPaperDecision {
+    return decode(row.value, (raw) => {
+      const value = parseStoredPaperDecision(raw)
+      if (typeof row.sequence !== 'number' || !Number.isSafeInteger(row.sequence) || row.sequence < 1
+        || row.actor_id !== value.actor.id || row.request_id !== value.requestId || row.symbol !== value.symbol
+        || row.round_id !== value.roundId || row.input !== decisionInputText(value)) throw new Error('决策日志索引或幂等内容不匹配。')
+      decisionOrder(value, value.actor, state.orders)
+      return value
+    })
   }
 
   private transaction<T>(operation: () => T): T {

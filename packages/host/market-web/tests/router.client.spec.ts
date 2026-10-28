@@ -28,7 +28,7 @@ function navigate(hash: string): void {
 }
 
 describe('行情应用路由', () => {
-  it.each(paperViews)('直接进入八个模拟栏目时使用同一页面拥有者：%s', async (view) => {
+  it.each(paperViews)('直接进入全部模拟栏目时使用同一页面拥有者：%s', async (view) => {
     history.replaceState(null, '', paperUrl(view))
     dispose = mountMarketApplication(root(), 5000, config)
     await vi.dynamicImportSettled()

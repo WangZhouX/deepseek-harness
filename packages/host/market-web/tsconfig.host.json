@@ -12,10 +12,57 @@
     "src/candles-http.ts",
     "src/free-data-http.ts",
     "src/paper-http.ts",
+    "src/paper-actor-names.ts",
     "src/paper-http-parse.ts",
-    "src/paper-http-auth.ts"
+    "src/paper-http-auth.ts",
+    "src/indicators/anchored.ts",
+    "src/indicators/annotations.ts",
+    "src/indicators/catalog.ts",
+    "src/indicators/classic-advanced.ts",
+    "src/indicators/classic-momentum.ts",
+    "src/indicators/classic-smoothing.ts",
+    "src/indicators/classic-source.ts",
+    "src/indicators/classic.ts",
+    "src/indicators/engine.ts",
+    "src/indicators/featured-basic.ts",
+    "src/indicators/featured-flow.ts",
+    "src/indicators/featured-source.ts",
+    "src/indicators/featured-trend.ts",
+    "src/indicators/formula-math.ts",
+    "src/indicators/free-book.ts",
+    "src/indicators/free-reference.ts",
+    "src/indicators/free-trades.ts",
+    "src/indicators/ichimoku-projection.ts",
+    "src/indicators/index.ts",
+    "src/indicators/metadata.ts",
+    "src/indicators/newfeatured-pivots.ts",
+    "src/indicators/newfeatured-structure.ts",
+    "src/indicators/parameter-ranges.ts",
+    "src/indicators/parameters.ts",
+    "src/indicators/runtime-types.ts",
+    "src/indicators/source-overlays.ts",
+    "src/indicators/trend.ts",
+    "src/indicators/types.ts",
+    "src/web/locales/indicators.ts",
+    "src/indicator-tools.ts",
+    "src/indicator-query-types.ts",
+    "src/indicator-query-project.ts",
+    "src/indicator-query-schema.ts",
+    "src/indicator-query-data.ts",
+    "src/indicator-query-sources.ts",
+    "src/indicators/calendar.ts",
+    "src/indicators/trade-pagination.ts"
   ],
   "references": [
+    {
+      "path": "../../api/session-controller/tsconfig.host.json"
+    },
+    {
+      "path": "../../core/session"
+    },
+    {
+      "path": "../../session/session-persistence"
+    },
     {
       "path": "../../../vendor/cordis"
     },
@@ -36,6 +83,15 @@
     },
     {
       "path": "../paper-trading/tsconfig.host.json"
+    },
+    {
+      "path": "../../util/values"
+    },
+    {
+      "path": "../../core/agent"
+    },
+    {
+      "path": "../../core/tools"
     }
   ]
 }

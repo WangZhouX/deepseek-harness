@@ -887,6 +887,117 @@ describe('Team shared task DAG', () => {
 })
 
 describe('Team direct messages and waiting', () => {
+  it.each(['lead', 'teammate'] as const)('rechecks cancellation at the final synchronous %s inbox acceptance cutoff', async destination => {
+    const { ctx, lead } = await setup(['hang', 'hang'])
+    const sender = await waitRunning(ctx, (await spawn(ctx, lead, 'alpha')).member.id)
+    let target: Agent
+    if (destination === 'lead') {
+      lead.followup(createUserMessage({ content: content('busy lead'), source: { kind: 'user' } }))
+      target = await waitRunning(ctx, lead.id)
+    } else target = await waitRunning(ctx, (await spawn(ctx, lead, 'beta')).member.id)
+    const cancellation = new AbortController(), reason = new Error('cancelled after the asynchronous host callback')
+    let checked = false
+    await expect(ctx.agentTeams.sendMessage(sender, {
+      target: destination === 'lead' ? 'lead' : 'beta', content: content('must not cross the final cutoff'), signal: cancellation.signal,
+      beforeAccept: async (agent: Agent) => {
+        expect(agent).toBe(target)
+        checked = true
+        // 第一跳先于async wrapper续行，第二跳位于wrapper完成与真正inbox投递之间。
+        queueMicrotask(() => { queueMicrotask(() => { cancellation.abort(reason) }) })
+      },
+    })).rejects.toBe(reason)
+    expect(checked).toBe(true)
+    expect(target.inbox.nextStep.flatMap(message => message.content))
+      .not.toContainEqual({ type: 'text', text: 'must not cross the final cutoff' })
+  })
+
+  it.each(['lead', 'teammate'] as const)('executes the host final check synchronously before %s inbox acceptance', async destination => {
+    const { ctx, lead } = await setup(['hang', 'hang'])
+    const sender = await waitRunning(ctx, (await spawn(ctx, lead, 'alpha')).member.id)
+    let target: Agent
+    if (destination === 'lead') {
+      lead.followup(createUserMessage({ content: content('busy lead'), source: { kind: 'user' } }))
+      target = await waitRunning(ctx, lead.id)
+    } else target = await waitRunning(ctx, (await spawn(ctx, lead, 'beta')).member.id)
+    const refused = new Error('synchronous final host check refused')
+    let checked = false
+    await expect(ctx.agentTeams.sendMessage(sender, {
+      target: destination === 'lead' ? 'lead' : 'beta', content: content('final host check must run'), signal: SIGNAL,
+      beforeAccept: async () => () => { checked = true; throw refused },
+    })).rejects.toBe(refused)
+    expect(checked).toBe(true)
+    expect(target.inbox.nextStep.flatMap(message => message.content))
+      .not.toContainEqual({ type: 'text', text: 'final host check must run' })
+  })
+
+  it('rechecks the actual peer sender after host admission while the target remains live', async () => {
+    const { ctx, lead } = await setup(['hang', 'hang', textResponse('sender stopped')])
+    const sender = await waitRunning(ctx, (await spawn(ctx, lead, 'alpha')).member.id)
+    const target = await waitRunning(ctx, (await spawn(ctx, lead, 'beta')).member.id)
+    let checked = false
+    await expect(ctx.agentTeams.sendMessage(sender, {
+      target: 'beta', content: content('source must remain live'), signal: SIGNAL,
+      beforeAccept: async (agent: Agent) => {
+        expect(agent).toBe(target)
+        ctx.agentTeams.interrupt(lead, 'alpha')
+        await waitNoAgent(ctx, sender.id)
+        expect(ctx.agents.get(target.id)).toBe(target)
+        checked = true
+      },
+    })).rejects.toMatchObject({ code: 'TEAM_NOT_MEMBER' })
+    expect(checked).toBe(true)
+    expect(target.inbox.nextStep.flatMap(message => message.content))
+      .not.toContainEqual({ type: 'text', text: 'source must remain live' })
+  })
+
+  it.each(['resident', 'cold'] as const)('runs host admission after %s preparation and refuses input before acceptance', async residency => {
+    const { ctx, lead, adapter } = await setup(residency === 'resident' ? ['hang'] : [textResponse('prepared'), textResponse('must not run')])
+    const member = await spawn(ctx, lead, 'target')
+    if (residency === 'resident') await waitRunning(ctx, member.member.id)
+    else await waitNoAgent(ctx, member.member.id)
+    const before = adapter.requests.length
+    const rejected = new Error('host admission refused')
+    let checked = 0
+    await expect(ctx.agentTeams.sendMessage(lead, {
+      target: 'target', content: content('unaccepted host input'), signal: SIGNAL,
+      beforeAccept: async (agent: Agent) => {
+        checked++
+        expect(agent.id).toBe(member.member.id)
+        expect(ctx.agents.get(agent.id)).toBe(agent)
+        expect(ctx.agents.isOwnedBy(agent.id, lead)).toBe(true)
+        expect(agent.inbox.nextStep.flatMap(message => message.content)).not.toContainEqual({ type: 'text', text: 'unaccepted host input' })
+        throw rejected
+      },
+    })).rejects.toBe(rejected)
+    expect(checked).toBe(1)
+    expect(adapter.requests).toHaveLength(before)
+    if (residency === 'cold') await waitNoAgent(ctx, member.member.id)
+    expect((await storedEvents(ctx, member.member.id)).filter(event => event.type === 'user/message').flatMap(event => event.data.content))
+      .not.toContainEqual({ type: 'text', text: 'unaccepted host input' })
+  })
+
+  it.each(['resident', 'cold'] as const)('rechecks cancellation after the host admission callback for a %s target', async residency => {
+    const { ctx, lead, adapter } = await setup(residency === 'resident' ? ['hang'] : [textResponse('prepared'), textResponse('must not run')])
+    const member = await spawn(ctx, lead, 'target')
+    if (residency === 'resident') await waitRunning(ctx, member.member.id)
+    else await waitNoAgent(ctx, member.member.id)
+    const before = adapter.requests.length, cancellation = new AbortController(), reason = new Error('deadline before inbox acceptance')
+    let checked = 0
+    await expect(ctx.agentTeams.sendMessage(lead, {
+      target: 'target', content: content('cancelled host input'), signal: cancellation.signal,
+      beforeAccept: async (agent: Agent) => {
+        checked++
+        expect(ctx.agents.get(agent.id)).toBe(agent)
+        cancellation.abort(reason)
+      },
+    })).rejects.toBe(reason)
+    expect(checked).toBe(1)
+    expect(adapter.requests).toHaveLength(before)
+    if (residency === 'cold') await waitNoAgent(ctx, member.member.id)
+    expect((await storedEvents(ctx, member.member.id)).filter(event => event.type === 'user/message').flatMap(event => event.data.content))
+      .not.toContainEqual({ type: 'text', text: 'cancelled host input' })
+  })
+
   it('accepts peer and Lead messages with actual sender identity and wakes Team waits', async () => {
     const { ctx, lead, teamFiber } = await setup(['hang', 'hang', 'hang'])
     const alpha = await waitRunning(ctx, (await spawn(ctx, lead, 'alpha')).member.id)

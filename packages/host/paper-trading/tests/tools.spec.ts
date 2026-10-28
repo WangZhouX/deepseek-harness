@@ -17,7 +17,7 @@ const contexts: Context[] = []
 afterEach(async () => { await Promise.all(contexts.splice(0).map(ctx => ctx.fiber.dispose())) })
 
 const emptySnapshot: PaperSnapshot = {
-  account: null, positions: [], orders: [], trades: [], ledger: [], risk: [], equity: [], statistics: null,
+  account: null, positions: [], orders: [], trades: [], closedTrades: [], ledger: [], risk: [], equity: [], statistics: null,
   meta: { revision: 0, asOf: 1000, pricingStatus: 'empty', historyLimit: 100, historyTruncated: false,
     policy: { makerFeeRate: '0.0002', takerFeeRate: '0.0005', maxLeverage: 10, marginModel: 'simplified-cross',
       fundingSettlement: false, liquidation: false, limitFillModel: 'sampled-crossing' } },
@@ -72,10 +72,11 @@ async function setup(realService = false) {
 const order = { requestId: 'request-1', product: 'usdm', symbol: 'BTCUSDT', side: 'long', type: 'market', quantity: '0.002', leverage: 2 }
 
 describe('模拟交易工具', () => {
-  it('为所有调用者注册六个工具，并随插件卸载删除', async () => {
+  it('为所有调用者注册工具，并随插件卸载删除', async () => {
     const { ctx, fiber } = await setup()
     expect(ctx.tools.schemas().map(schema => schema.name).sort()).toEqual([
-      'paper_account', 'paper_cancel_order', 'paper_close_position', 'paper_market', 'paper_order', 'paper_records',
+      'paper_account', 'paper_cancel_order', 'paper_candles', 'paper_close_position', 'paper_decision', 'paper_decisions',
+      'paper_market', 'paper_order', 'paper_records',
     ])
     await fiber.dispose()
     expect(ctx.tools.schemas()).toEqual([])
@@ -169,7 +170,7 @@ describe('模拟交易工具', () => {
     expect(result.isError).toBe(false)
     if (result.isError) throw new Error('账户读取失败')
     expect(result.value).toEqual({ account: null, positions: [], orders: [], statistics: null, meta: emptySnapshot.meta })
-    for (const history of ['trades', 'ledger', 'risk', 'equity']) expect(result.value).not.toHaveProperty(history)
+    for (const history of ['trades', 'closedTrades', 'ledger', 'risk', 'equity']) expect(result.value).not.toHaveProperty(history)
     expect(snapshot).toHaveBeenCalledExactlyOnceWith(signal)
     snapshot.mockResolvedValueOnce({ ...emptySnapshot, statistics: {
       netPnl: '1.00000000000000000001', returnPercent: '0.1', maxDrawdownPercent: '0', winRatePercent: '50',

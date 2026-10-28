@@ -76,6 +76,8 @@ import type { SubagentCatalogEntry } from './projection-types.ts'
 import { subagentIdentityProjectionDefinition, subagentTimingProjectionDefinition } from './projection.ts'
 import { subagentCatalogProjectionDefinition } from './catalog.ts'
 import { deliverSubagentPrompt } from './internal.ts'
+import type { HostPromptBeforeAccept } from './internal.ts'
+export { HOST_PROMPT_BEFORE_ACCEPT_PROTOCOL } from './internal.ts'
 
 export type {} from './catalog.ts'
 export * from './out-of-process.ts'
@@ -324,6 +326,7 @@ export class SubagentRuntime extends TypertRemoteService {
    * @param source - durable host-protocol source descriptor.
    * @param signal - caller cancellation before inbox acceptance.
    * @param delivery - Queue as a distinct turn or Steer at the nearest step.
+   * @param beforeAccept - 原目标准备完成、消息进入inbox之前的同进程宿主复核。
    * @returns the accepted message's inbox id.
    */
   private [deliverSubagentPrompt](
@@ -333,10 +336,11 @@ export class SubagentRuntime extends TypertRemoteService {
     source: MessageSource,
     signal: AbortSignal,
     delivery: SubagentDelivery,
+    beforeAccept?: HostPromptBeforeAccept,
   ): Promise<MessageId> {
     return delivery === 'steer'
-      ? this.requireManager().steerPrompt(parent, childId, content, source, signal)
-      : this.requireManager().queuePrompt(parent, childId, content, source, signal)
+      ? this.requireManager().steerPrompt(parent, childId, content, source, signal, beforeAccept)
+      : this.requireManager().queuePrompt(parent, childId, content, source, signal, beforeAccept)
   }
 
   /**

@@ -25,11 +25,17 @@ describe('K线详情地址', () => {
       .toBe('#/gainers?product=coinm')
   })
   it('从模拟栏目查看行情后返回原栏目，丢弃未知查询', () => {
-    for (const view of ['overview', 'positions', 'orders', 'trades', 'ledger', 'statistics', 'risk', 'settings']) {
+    for (const view of ['overview', 'decisions', 'positions', 'orders', 'trades', 'ledger', 'statistics', 'risk', 'settings']) {
       const route = { product: 'usdm' as const, symbol: 'BTCUSDT', interval: '15m' as const, returnTo: '#/paper/' + view }
       expect(parseDetailRoute(detailUrl(route))).toEqual(route)
     }
     expect(parseDetailRoute('#/contract/usdm/BTCUSDT?return=' + encodeURIComponent('#/paper/positions?ignored=x'))?.returnTo).toBe('#/paper/positions')
     expect(parseDetailRoute('#/contract/usdm/BTCUSDT?return=' + encodeURIComponent('#/paper/unknown'))?.returnTo).toBe('#/contracts')
+  })
+  it.each(['decisions', 'positions', 'orders', 'trades'])('成员%s查看K线后，解析返回地址仍保留精确成员范围', (view) => {
+    const returnTo = '#/paper/' + view + '?actorId=' + encodeURIComponent('agent:同名/&?=+')
+    const route = { product: 'usdm' as const, symbol: 'SOLUSDT', interval: '15m' as const, returnTo }
+    expect(parseDetailRoute(detailUrl(route))).toEqual(route)
+    expect(parseDetailRoute(detailUrl({ ...route, returnTo: returnTo + '&from=market' }))?.returnTo).toBe(returnTo)
   })
 })

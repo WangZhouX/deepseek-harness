@@ -5,7 +5,7 @@ import { assertNever } from '@deepseek-ai/dsh-util-values'
 import { detailUrl } from './detail-navigation.ts'
 import { paperUrl } from './paper-navigation.ts'
 import { paperRecordsText as text } from './locales/paper-records.ts'
-import { escapePaperHtml as escape, paperDate, paperMoney, paperNumber, downloadPaperCsv } from './paper-ui.ts'
+import { escapePaperHtml as escape, paperDate, paperMoney, paperNumber, downloadPaperCsv, paperActorLabel, renderPaperActor } from './paper-ui.ts'
 import { openPaperDialog } from './paper-dialog.ts'
 
 type FieldKey = keyof typeof text.fields
@@ -13,6 +13,7 @@ interface RecordField {
   readonly value: string
   readonly tone?: string
   readonly progress?: number
+  readonly html?: string
 }
 interface RecordRow {
   readonly id: string
@@ -20,6 +21,7 @@ interface RecordRow {
   readonly fields: Partial<Record<FieldKey, RecordField>>
   readonly categories: Readonly<Record<string, string>>
   readonly actor?: PaperActor
+  readonly actors?: readonly PaperActor[]
   readonly contract?: { readonly product: 'usdm' | 'coinm'; readonly symbol: string }
 }
 interface RecordFilter { readonly name: keyof typeof text.filter; readonly options: readonly (readonly [string, string])[] }
@@ -27,7 +29,7 @@ interface RecordFilter { readonly name: keyof typeof text.filter; readonly optio
 const columns: Record<PaperTableView, readonly FieldKey[]> = {
   positions: ['symbol', 'side', 'quantity', 'entryPrice', 'markPrice', 'unrealizedPnl', 'margin', 'leverage', 'actor'],
   orders: ['symbol', 'side', 'type', 'price', 'quantity', 'filled', 'status', 'createdAt', 'actor'],
-  trades: ['occurredAt', 'symbol', 'side', 'price', 'quantity', 'amount', 'fee', 'actor'],
+  trades: ['closedAt', 'symbol', 'side', 'entryPrice', 'exitPrice', 'quantity', 'netPnl', 'totalFee', 'openingActor'],
   ledger: ['occurredAt', 'type', 'asset', 'change', 'balance', 'reference'],
   risk: ['occurredAt', 'severity', 'symbol', 'condition', 'result', 'actor'],
 }
@@ -39,8 +41,9 @@ function money(value: number, asset: string, signed = false): RecordField {
 function price(value: number | null, asset: string): RecordField {
   return field(value === null ? text.placeholder : paperMoney(value, asset))
 }
-function actorField(actor: PaperActor): RecordField { return field(`${text.actor[actor.kind]} · ${actor.name}`) }
-function actorKey(actor: PaperActor): string { return `actor:${actor.kind}:${actor.name}` }
+function actorField(actor: PaperActor): RecordField { return { value: paperActorLabel(actor), html: renderPaperActor(actor) } }
+function actorKey(actor: PaperActor): string { return `actor:${actor.id}` }
+function rowActors(row: RecordRow): readonly PaperActor[] { return row.actors ?? [row.actor as PaperActor] }
 
 function records(view: PaperTableView, snapshot: PaperSnapshot): RecordRow[] {
   switch (view) {
@@ -61,13 +64,18 @@ function records(view: PaperTableView, snapshot: PaperSnapshot): RecordRow[] {
           progress: row.quantity === 0 ? 0 : Math.min(100, Math.max(0, row.filled / row.quantity * 100)) },
         status: field(text.orderStatus[row.status]), createdAt: field(paperDate(row.createdAt)), actor: actorField(row.actor),
       } }))
-    case 'trades': return snapshot.trades.map(row => ({ id: row.id, time: row.occurredAt, actor: row.actor, contract: row,
+    case 'trades': return snapshot.closedTrades.map(row => ({ id: row.id, time: row.closedAt, actor: row.actor, actors: row.actors, contract: row,
       categories: { product: row.product, side: row.side }, fields: {
         id: field(row.id), orderId: field(row.orderId), product: field(text.product[row.product]),
         symbol: field(row.symbol), side: field(text.side[row.side]),
-        price: money(row.price, row.priceAsset), quantity: money(row.quantity, row.quantityAsset),
+        entryPrice: money(row.entryPrice, row.priceAsset), exitPrice: money(row.exitPrice, row.priceAsset),
+        quantity: money(row.quantity, row.quantityAsset),
         amount: money(row.amount, row.amountAsset),
-        fee: money(row.fee, row.feeAsset), occurredAt: field(paperDate(row.occurredAt)), actor: actorField(row.actor),
+        totalFee: money(row.fee, row.feeAsset), realizedPnl: money(row.realizedPnl, row.pnlAsset, true),
+        netPnl: money(row.netPnl, row.pnlAsset, true),
+        openedAt: field(paperDate(row.openedAt)), closedAt: field(paperDate(row.closedAt)), openingActor: actorField(row.actor),
+        closeActor: actorField(row.closeActor), actors: { value: row.actors.map(paperActorLabel).join(text.actorSeparator),
+          html: row.actors.map(renderPaperActor).join(text.actorSeparator) },
       } }))
     case 'ledger': return snapshot.ledger.map(row => ({ id: row.id, time: row.occurredAt,
       categories: { type: row.type, asset: row.asset }, fields: {
@@ -98,7 +106,7 @@ function filters(view: PaperTableView, rows: readonly RecordRow[]): RecordFilter
     { name: 'asset', options: [...new Set(rows.map(row => row.categories.asset as string))].sort().map(asset => [asset, asset]) })
   if (view === 'risk') result.push({ name: 'severity', options: dictionaryOptions(text.severity) })
   if (view !== 'ledger') {
-    const names = new Map(rows.map(row => [actorKey(row.actor as PaperActor), actorField(row.actor as PaperActor).value]))
+    const names = new Map(rows.flatMap(row => rowActors(row).map(actor => [actorKey(actor), actorField(actor).value] as const)))
     result.push({ name: 'source', options: [...dictionaryOptions(text.actor), ...names.entries()] })
   }
   return result
@@ -110,16 +118,17 @@ function selectHtml(name: string, label: string, options: readonly (readonly [st
 }
 
 function fieldHtml(item: RecordField): string {
-  const value = escape(item.value)
+  const value = item.html ?? escape(item.value)
   const content = item.tone === undefined ? value : `<span class="paper-${item.tone}">${value}</span>`
   return item.progress === undefined ? content : `<div class="paper-order-progress">${content}<progress max="100" value="${String(item.progress)}" aria-label="${text.progress}"></progress></div>`
 }
 
-function emptyHtml(view: PaperTableView, account: boolean, matched: boolean): string {
+function emptyHtml(view: PaperTableView, account: boolean, matched: boolean, actorId: string | null): string {
+  if (actorId !== null && !matched) return `<div class="paper-empty"><h3>${text.memberEmpty[view]}</h3><p>${text.memberEmptyDescription}</p></div>`
   const title = matched ? text.noMatches : account ? text.empty[view] : text.noAccount
-  const description = matched ? text.noMatchesDescription : account ? text.emptyDescription : text.noAccountDescription
+  const description = matched ? text.noMatchesDescription : account ? view === 'trades' ? text.closedEmptyDescription : text.emptyDescription : text.noAccountDescription
   return `<div class="paper-empty"><h3>${title}</h3><p>${description}</p>${matched ? '' :
-    `<div class="paper-links"><a href="${paperUrl('overview')}">${text.overview}</a><a href="${paperUrl('settings')}">${text.settings}</a></div>`}</div>`
+    `<div class="paper-links">${account && view === 'trades' ? `<a href="${paperUrl('positions')}">${text.positions}</a>` : `<a href="${paperUrl('overview')}">${text.overview}</a><a href="${paperUrl('settings')}">${text.settings}</a>`}</div>`}</div>`
 }
 
 /**
@@ -127,13 +136,16 @@ function emptyHtml(view: PaperTableView, account: boolean, matched: boolean): st
  * @param container - 记录区域容器。
  * @param view - 五类记录栏目。
  * @param snapshot - 仅供展示的账户快照。
+ * @param actorId - 可选成员范围；持仓与委托匹配负责人，平仓记录匹配全部参与者。
  * @returns 保留筛选与焦点的快照更新方法及释放方法。
  */
-export function mountPaperRecords(container: HTMLElement, view: PaperTableView, snapshot: PaperSnapshot): {
+export function mountPaperRecords(container: HTMLElement, view: PaperTableView, snapshot: PaperSnapshot, actorId?: string | null): {
   update(this: void, snapshot: PaperSnapshot): void
   dispose(this: void): void
 } {
-  let rows = records(view, snapshot)
+  const scope = view === 'positions' || view === 'orders' || view === 'trades' ? actorId ?? null : null
+  const scopedRecords = () => records(view, snapshot).filter(row => scope === null || rowActors(row).some(actor => actor.id === scope))
+  let rows = scopedRecords()
   let choices = filters(view, rows)
   const section = container.ownerDocument.createElement('section')
   section.className = 'data-panel paper-records'
@@ -152,7 +164,7 @@ export function mountPaperRecords(container: HTMLElement, view: PaperTableView, 
     <div class="pagination"><span class="paper-page-status" aria-live="polite"></span><div class="page-controls">
       ${selectHtml('pageSize', text.pageSize, [['10', '10'], ['20', '20'], ['50', '50']])}
       <button type="button" data-paper-action="previous">${text.previous}</button><button type="button" data-paper-action="next">${text.next}</button>
-    </div></div><p class="paper-note">${text.sourceNote}</p>`
+    </div></div><p class="paper-note">${text.sourceNote}</p>${scope === null ? '' : `<p class="paper-note">${view === 'trades' ? text.memberTradesNote : text.memberNote} <a data-paper-all-records href="${paperUrl(view)}">${text.allRecords}</a></p>`}`
   container.replaceChildren(section)
   const search = section.querySelector('input[name="search"]') as HTMLInputElement
   const form = section.querySelector('form') as HTMLFormElement
@@ -177,7 +189,7 @@ export function mountPaperRecords(container: HTMLElement, view: PaperTableView, 
       && choices.every((choice) => {
         const value = control(choice.name).value
         if (!value) return true
-        if (choice.name === 'source') return value === (row.actor as PaperActor).kind || value === actorKey(row.actor as PaperActor)
+        if (choice.name === 'source') return rowActors(row).some(actor => value === actor.kind || value === actorKey(actor))
         return row.categories[choice.name] === value
       })).sort((left, right) => control('sort').value === 'oldest' ? left.time - right.time : right.time - left.time)
     const size = Number(control('pageSize').value)
@@ -185,7 +197,7 @@ export function mountPaperRecords(container: HTMLElement, view: PaperTableView, 
     page = Math.min(Math.max(1, page), pages)
     const visible = filtered.slice((page - 1) * size, page * size)
     if (visible.length === 0) {
-      body.innerHTML = `<tr><td colspan="${String(text.columns[view].length)}" class="paper-table-empty">${emptyHtml(view, snapshot.account !== null, rows.length > 0)}</td></tr>`
+      body.innerHTML = `<tr><td colspan="${String(text.columns[view].length)}" class="paper-table-empty">${emptyHtml(view, snapshot.account !== null, rows.length > 0, scope)}</td></tr>`
     } else {
       const existing = new Map([...body.querySelectorAll<HTMLTableRowElement>('tr[data-paper-id]')].map(row => [row.dataset.paperId, row]))
       const focused = container.ownerDocument.activeElement as HTMLElement | null
@@ -228,7 +240,7 @@ export function mountPaperRecords(container: HTMLElement, view: PaperTableView, 
       const fields = Object.entries(row.fields) as [FieldKey, RecordField][]
       dialog = openPaperDialog(section, text.detailTitle, `<dl class="paper-record-detail">${fields.map(([key, item]) =>
         `<div><dt>${text.fields[key]}</dt><dd>${fieldHtml(item)}</dd></div>`).join('')}</dl>${row.contract === undefined ? '' :
-        `<p class="paper-links"><a href="${escape(detailUrl({ ...row.contract, interval: '15m', returnTo: paperUrl(view) }))}">${text.market}</a></p>`}`)
+        `<p class="paper-links"><a href="${escape(detailUrl({ ...row.contract, interval: '15m', returnTo: paperUrl(view, scope) }))}">${text.market}</a></p>`}`)
       feedback.textContent = ''
     } catch (_error) {
       feedback.textContent = text.detailError
@@ -271,7 +283,7 @@ export function mountPaperRecords(container: HTMLElement, view: PaperTableView, 
     update(nextSnapshot): void {
       if (controller.signal.aborted || section.parentElement !== container) return
       snapshot = nextSnapshot
-      rows = records(view, snapshot)
+      rows = scopedRecords()
       choices = filters(view, rows)
       for (const choice of choices) {
         const select = control(choice.name)

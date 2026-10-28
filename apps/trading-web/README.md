@@ -5,6 +5,8 @@ kind: "package-bundle"
 
 # @deepseek-ai/dsh-trading-web
 
+> 维护入口已迁至[独立交易工程](../../../trading-platform/README.md)。此目录保留为迁移前恢复参考，当前 `trading-web` profile 已加载 `@quant-trading/dsh-plugin`；后续开发请在新工程完成。
+
 <a id="summary"></a>
 ## 概述
 

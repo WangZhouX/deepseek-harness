@@ -24,8 +24,8 @@
   en: cfc2de7ef728dbf9
   zh: 2ce1a406061a71aa
 /deepseek-ai-dsh-llm-deepseek/use-this-package/endpoint-and-wire-format:
-  en: fce88d2ebad6296c
-  zh: 0c351f26b472d521
+  en: 52b7f8370655b585
+  zh: 8985251edd756cc6
 /deepseek-ai-dsh-llm-deepseek/use-this-package/account-credentials:
   en: 3853ba1a1ffbb46c
   zh: 97203e80ad933e59
@@ -48,8 +48,8 @@
   en: 829203c4c282dc46
   zh: e05dada4a1420a95
 /deepseek-ai-dsh-llm-deepseek/understand-the-implementation/source-map:
-  en: dc2d2409ad8c41cc
-  zh: 51fc4ad65dab6378
+  en: 896ad2fbcb30cd0c
+  zh: 30fb0eef0aca6e2d
 /deepseek-ai-dsh-llm-deepseek/understand-the-implementation/wire-flow:
   en: 9477d8af3d762450
   zh: 52a2967518509f94
@@ -63,11 +63,11 @@
   en: 1dc50052999253c6
   zh: 7abf968fc18bffcd
 /deepseek-ai-dsh-llm-deepseek/model-experience/deepseek-request/what-the-model-sees:
-  en: 14110610860656e8
-  zh: 995e28d6931ebe4e
+  en: 2f03f64667ba7edb
+  zh: 888c5ced6bd795a6
 /deepseek-ai-dsh-llm-deepseek/model-experience/deepseek-request/token-effect:
-  en: f6f8c890fb2465e4
-  zh: cb9e4173a0d7415f
+  en: 41eef834b6ac2b6e
+  zh: 9b5c7de5d4358c79
 /deepseek-ai-dsh-llm-deepseek/model-experience/deepseek-request/kv-cache-effect:
   en: 87ac92776176ee15
   zh: bb49edf3a68dda07

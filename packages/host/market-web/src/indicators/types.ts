@@ -190,6 +190,8 @@ export interface IndicatorSource {
   readonly status: 'loading' | 'ready' | 'error'
   readonly candles: readonly MarketCandle[]
   readonly error: string | null
+  /** 本次来源各页最早的真实观测时间；缺省时沿用基础行情时钟。 */
+  readonly observedAt?: number
   /** 来源断档或重建时递增，普通刷新与补齐历史保持不变。 */
   readonly generation?: number
 }

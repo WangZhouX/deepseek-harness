@@ -1,5 +1,37 @@
 /** 模拟交易的显示格式、HTML转义和保留单位的CSV导出。 */
 import { paperUiText } from './locales/paper-ui.ts'
+import { paperUrl } from './paper-navigation.ts'
+import type { PaperActor } from './paper-types.ts'
+
+/**
+ * 显示真实来源名称；缺少真名的智能体使用友好名称，短小写名字按普通缩写显示。
+ * @param actor - 服务返回的完整操作来源。
+ * @returns 不以来源编号冒充姓名的显示名称。
+ */
+export function paperActorName(actor: PaperActor): string {
+  if (actor.kind === 'human') return actor.name
+  if (actor.name.trim() === '' || actor.name === actor.id || actor.name === actor.sessionId
+    || /^[0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12}$/iu.test(actor.name)) return paperUiText.unnamedAgent
+  return /^[a-z]{2,5}$/u.test(actor.name) ? actor.name.toUpperCase() : actor.name
+}
+
+/**
+ * 显示来源类型及真实姓名。
+ * @param actor - 服务返回的操作来源。
+ * @returns 用于正文与导出的负责人标签。
+ */
+export function paperActorLabel(actor: PaperActor): string { return `${paperUiText.actor[actor.kind]} · ${paperActorName(actor)}` }
+
+/**
+ * 生成共用负责人链接；人工来源显示姓名，完整来源编号只保留在提示中。
+ * @param actor - 服务返回的完整操作来源。
+ * @returns 已转义的负责人HTML，智能体链接到其决策记录。
+ */
+export function renderPaperActor(actor: PaperActor): string {
+  const label = escapePaperHtml(paperActorLabel(actor))
+  const attributes = `class="paper-actor" data-paper-actor title="${label} · ${escapePaperHtml(actor.id)}"`
+  return actor.kind === 'agent' ? `<a ${attributes} href="${escapePaperHtml(paperUrl('decisions', actor.id))}">${label}</a>` : `<span ${attributes}>${label}</span>`
+}
 
 /**
  * 转义插入HTML文本和带引号属性的用户数据。

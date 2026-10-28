@@ -2,6 +2,7 @@
 import type { AggregateTradeRequest, CandleRequest, MarketAggregateTrade, MarketAggregateTrades, MarketCandle, MarketCandles, MarketDepthHistory, MarketDepthRequest, MarketOptionChain, MarketSpotCandles, OptionChainRequest, SpotCandleRequest } from '@deepseek-ai/dsh-host-market-binance'
 import type { IndicatorInstance, IndicatorRuntimeConfig, IndicatorSupplementalFrame, IndicatorSupplementalSource, IndicatorTradeWindow } from '../indicators/types.ts'
 import { text } from './locale.ts'
+import { tradePageProgress } from '../indicators/trade-pagination.ts'
 import { FreeDataRequestError } from './free-data.ts'
 
 /** 浏览器严格解码后的五种公开读取，取消信号属于本次消费者。 */
@@ -44,7 +45,6 @@ export interface FreeDataClient {
 }
 
 const hour = 3_600_000
-const tradePageSize = 1000
 const tradeKinds = new Set(['footprint', 'footprint-statistics', 'swing-volume-profile', 'tpo'])
 const depthKinds = new Set(['large-orders', 'orderbook-profile', 'liquidity-heatmap', 'limit-order-heatmap', 'large-order-net-positions'])
 interface Slot<Data> {
@@ -221,14 +221,9 @@ export class FreeDataController {
       if (result.size >= resources.maxTrades) limited = true
       // 页尾毫秒可能还有未读取的同毫秒成交，只有ID游标可继续证明覆盖完整性。
       if (limited) { coveredTo = Math.max(coveredTo, (accepted as MarketAggregateTrade).time - 1); break }
-      if (last !== undefined && last.time > window.to || cursor !== undefined && page.trades.length < tradePageSize) {
-        coveredTo = window.to
-      } else if (page.trades.length < tradePageSize) {
-        coveredTo = endTime; cursor = undefined
-      } else {
-        coveredTo = Math.max(coveredTo, (last as MarketAggregateTrade).time - 1)
-        cursor = (last as MarketAggregateTrade).id + 1 as MarketAggregateTrade['id']
-      }
+      const progress = tradePageProgress(page.trades, cursor, endTime, window.to, coveredTo)
+      coveredTo = progress.coveredTo
+      cursor = progress.cursor
     }
     return { product: 'usdm', symbol: market.symbol, baseAsset: market.contract.baseAsset, quoteAsset: market.contract.quoteAsset,
       trades: [...result.values()], requestedFrom: window.from, requestedTo: window.to, coveredFrom: window.from,

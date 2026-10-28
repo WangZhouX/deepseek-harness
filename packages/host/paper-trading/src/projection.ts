@@ -1,5 +1,6 @@
 /** 页面与智能体共用的精确账本投影，统计读取全历史。 */
 import { decimal, finances, sum } from './engine-decimal.ts'
+import { closedTrades } from './closed-trades.ts'
 import type { EngineOrder, EnginePosition, EngineState, EngineTrade } from './state.ts'
 import type { EnginePolicy, PaperOrder, PaperPosition, PaperSnapshot, PaperStatistics, PaperTrade } from './types.ts'
 
@@ -65,7 +66,8 @@ function statistics(state: EngineState, initialCapital: string, unrealized: stri
 export function project(state: EngineState, policy: EnginePolicy, now: number, historyLimit: number): PaperSnapshot {
   const money = finances(state)
   const account = state.account
-  const histories = [state.orders, state.trades, state.ledger, state.risk, state.equity]
+  const completed = closedTrades(state.trades)
+  const histories = [state.orders, state.trades, completed, state.ledger, state.risk, state.equity]
   const recentOrders = new Set(state.orders.filter(order => order.status !== 'new').slice(-historyLimit).map(order => order.id))
   return {
     account: account === null ? null : {
@@ -77,7 +79,8 @@ export function project(state: EngineState, policy: EnginePolicy, now: number, h
     },
     positions: state.positions.map(publicPosition),
     orders: state.orders.filter(order => order.status === 'new' || recentOrders.has(order.id)).map(publicOrder),
-    trades: state.trades.slice(-historyLimit).map(publicTrade), ledger: structuredClone(state.ledger.slice(-historyLimit)),
+    trades: state.trades.slice(-historyLimit).map(publicTrade), closedTrades: completed.slice(-historyLimit),
+    ledger: structuredClone(state.ledger.slice(-historyLimit)),
     risk: structuredClone(state.risk.slice(-historyLimit)), equity: structuredClone(state.equity.slice(-historyLimit)),
     statistics: account === null ? null : statistics(state, account.initialCapital, money.unrealized.toFixed()),
     meta: {

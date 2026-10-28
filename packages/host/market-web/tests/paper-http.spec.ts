@@ -4,9 +4,10 @@ import Loader from '@deepseek-ai/cordis-plugin-loader'
 import Include from '@deepseek-ai/cordis-plugin-include'
 import HttpServer from '@deepseek-ai/dsh-host-webserver'
 import { brandString } from '@deepseek-ai/dsh-brand'
-import type { PaperActor, PaperCommand, PaperReceipt, PaperRecordId, PaperRecordsPage, PaperRecordsQuery,
-  PaperSnapshot } from '@deepseek-ai/dsh-host-paper-trading/types'
-import { EngineError, PaperRepositoryError, PaperTradingError } from '@deepseek-ai/dsh-host-paper-trading'
+import type { PaperActor, PaperActorId, PaperCommand, PaperDecisionId, PaperDecisionRoundId, PaperReceipt, PaperRecordId,
+  PaperRequestId, PaperRecordsPage, PaperRecordsQuery,
+  PaperDecisionsPage, PaperDecisionsQuery, PaperSnapshot } from '@deepseek-ai/dsh-host-paper-trading/types'
+import { EngineError, PaperDecisionError, PaperRepositoryError, PaperTradingError } from '@deepseek-ai/dsh-host-paper-trading'
 import { mkdtemp, readFile, rm, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
@@ -22,10 +23,17 @@ const directories: string[] = []
 const calls: { command: PaperCommand; actor: PaperActor; signal: AbortSignal }[] = []
 const snapshots: AbortSignal[] = []
 const queries: PaperRecordsQuery[] = []
+const decisionQueries: PaperDecisionsQuery[] = []
 let failure: unknown
 let waitForSnapshot: ((signal: AbortSignal) => Promise<PaperSnapshot>) | undefined
+let waitForDecisions: (() => Promise<PaperDecisionsPage>) | undefined
+const decisions: PaperDecisionsPage = { records: [{ id: brandString<PaperDecisionId>('decision-8'),
+  requestId: brandString<PaperRequestId>('decision-request'), roundId: brandString<PaperDecisionRoundId>('round-1'),
+  symbol: 'BTCUSDT', action: 'hold', status: 'skipped', summary: '等待确认', reasoning: '尚未满足入场条件。',
+  dataAt: 1, occurredAt: 2, actor: { kind: 'agent', id: brandString<PaperActorId>('agent:one'), name: '策略智能体' },
+  order: null }], nextCursor: '7' }
 const snapshot: PaperSnapshot = {
-  account: null, positions: [], orders: [], trades: [], ledger: [], risk: [], equity: [], statistics: null,
+  account: null, positions: [], orders: [], trades: [], closedTrades: [], ledger: [], risk: [], equity: [], statistics: null,
   meta: { revision: 0, asOf: 1, pricingStatus: 'empty', historyLimit: 2, historyTruncated: false,
     policy: { makerFeeRate: '0', takerFeeRate: '0', maxLeverage: 10, marginModel: 'simplified-cross',
       fundingSettlement: false, liquidation: false, limitFillModel: 'sampled-crossing' } },
@@ -36,6 +44,10 @@ const order = { operation: 'place-order', requestId: 'order-one', product: 'usdm
 
 class FixturePaper extends Service {
   constructor(ctx: Context) { super(ctx, 'paperTrading') }
+  async resolveActorNames(_actors: readonly PaperActor[], signal: AbortSignal): Promise<ReadonlyMap<PaperActorId, string>> {
+    signal.throwIfAborted()
+    return new Map()
+  }
   async snapshot(signal: AbortSignal): Promise<PaperSnapshot> {
     snapshots.push(signal)
     if (failure !== undefined) throw failure
@@ -45,6 +57,11 @@ class FixturePaper extends Service {
     queries.push(query)
     if (failure !== undefined) throw failure
     return { kind: query.kind, records: [], nextCursor: null, revision: 0 }
+  }
+  async decisions(query: PaperDecisionsQuery): Promise<PaperDecisionsPage> {
+    decisionQueries.push(query)
+    if (failure !== undefined) throw failure
+    return waitForDecisions === undefined ? decisions : waitForDecisions()
   }
   async execute(command: PaperCommand, actor: PaperActor, signal: AbortSignal): Promise<PaperReceipt> {
     calls.push({ command, actor, signal })
@@ -59,9 +76,11 @@ afterEach(async () => {
   for (const directory of directories.splice(0)) await rm(directory, { recursive: true, force: true })
   failure = undefined
   waitForSnapshot = undefined
+  waitForDecisions = undefined
   calls.length = 0
   snapshots.length = 0
   queries.length = 0
+  decisionQueries.length = 0
   vi.restoreAllMocks()
 })
 
@@ -128,6 +147,22 @@ describe('真实Loader模拟HTTP载体', () => {
     expect(snapshots).toHaveLength(2)
   })
 
+  it('决策GET转交分页筛选并返回服务结果，HEAD没有响应体且不要求Bearer', async () => {
+    const { address } = await load()
+    const response = await fetch(`${address}/api/paper/decisions?limit=2&cursor=12&symbol=BTCUSDT&actorId=agent:one&roundId=round-1`)
+    expect(response.status).toBe(200)
+    expect(response.headers.get('cache-control')).toBe('no-store')
+    expect(await response.json()).toEqual(decisions)
+    const head = await fetch(`${address}/api/paper/decisions?limit=1&cursor=0`, { method: 'HEAD' })
+    expect(head.status).toBe(200)
+    expect(await head.text()).toBe('')
+    expect(decisionQueries).toEqual([
+      { limit: 2, cursor: '12', symbol: 'BTCUSDT', actorId: 'agent:one', roundId: 'round-1' },
+      { limit: 1, cursor: '0' },
+    ])
+    expect(calls).toHaveLength(0)
+  })
+
   it('可信浏览器只可免令牌创建账户，其他写入要求Bearer并构造外部API主体', async () => {
     const { address, apiTokenPath } = await load()
     const token = (await readFile(apiTokenPath, 'utf8')).trim()
@@ -144,7 +179,7 @@ describe('真实Loader模拟HTTP载体', () => {
 
   it('可信来源和Host限制覆盖读写，接口不发布跨来源允许头', async () => {
     const { address } = await load()
-    for (const path of ['/api/paper/snapshot', '/api/paper/records?kind=orders&limit=1']) {
+    for (const path of ['/api/paper/snapshot', '/api/paper/records?kind=orders&limit=1', '/api/paper/decisions?limit=1']) {
       const foreign = await fetch(`${address}${path}`, { headers: { origin: 'http://evil.test' } })
       expect(foreign.status).toBe(403)
       expect(foreign.headers.get('access-control-allow-origin')).toBeNull()
@@ -153,11 +188,13 @@ describe('真实Loader模拟HTTP载体', () => {
     }
     expect((await post(address, create, { origin: 'null' })).status).toBe(403)
     expect(snapshots).toHaveLength(0)
+    expect(decisionQueries).toHaveLength(0)
     expect(calls).toHaveLength(0)
   })
 
   it.each([
     ['/api/paper/snapshot', 'POST', 'GET, HEAD'], ['/api/paper/records', 'POST', 'GET, HEAD'],
+    ['/api/paper/decisions', 'POST', 'GET, HEAD'], ['/api/paper/decisions', 'OPTIONS', 'GET, HEAD'],
     ['/api/paper/commands', 'GET', 'POST'], ['/api/paper/commands', 'OPTIONS', 'POST'],
   ])('只接受公开定义的方法 %s %s', async (path, method, allow) => {
     const { address } = await load()
@@ -174,6 +211,16 @@ describe('真实Loader模拟HTTP载体', () => {
     const { address } = await load()
     expect((await fetch(`${address}${path}`)).status).toBe(400)
     expect(queries).toHaveLength(0)
+  })
+
+  it.each(['', '?limit=0', '?limit=201', '?limit=1&limit=2', '?limit=1&kind=orders', '?limit=1&cursor=abc',
+    '?limit=1&cursor=01', '?limit=1&cursor=9007199254740992', '?limit=1&symbol=btcusdt', '?limit=1&actorId=agent%2Fone', '?limit=1&roundId='])
+  ('决策查询在进入服务前拒绝无效参数：%s', async (query) => {
+    const { address } = await load()
+    const response = await fetch(`${address}/api/paper/decisions${query}`)
+    expect(response.status).toBe(400)
+    expect(await response.json()).toHaveProperty('error', expect.any(String))
+    expect(decisionQueries).toHaveLength(0)
   })
 
   it('写入不接受查询参数或操作主体覆盖，HEAD历史没有响应体', async () => {
@@ -230,6 +277,19 @@ describe('真实Loader模拟HTTP载体', () => {
     expect(await response.json()).toMatchObject({ error: error.message, code: error.code })
   })
 
+  it.each([
+    ['invalid-decision', '决策记录无效。', 400], ['invalid-query', '决策查询无效。', 400],
+    ['order-not-found', '关联委托不存在。', 404], ['order-mismatch', '关联委托不匹配。', 409],
+    ['record-capacity', '决策记录已达到容量限制。', 409],
+  ] as const)('决策错误保留结构化状态：%s', async (code, message, status) => {
+    const { address } = await load()
+    const error = new PaperDecisionError(code, message)
+    failure = error
+    const response = await fetch(`${address}/api/paper/decisions?limit=1`)
+    expect(response.status).toBe(status)
+    expect(await response.json()).toEqual({ error: error.message, code: error.code })
+  })
+
   it.each([false, true])('未知异常隐藏内情，日志也不包含Bearer令牌（非Error=%s）', async (asString) => {
     const { address, apiTokenPath, context } = await load()
     const token = (await readFile(apiTokenPath, 'utf8')).trim()
@@ -256,6 +316,23 @@ describe('真实Loader模拟HTTP载体', () => {
       release()
       await disposal
       expect((await fetch(`${address}/api/paper/snapshot`)).status).toBe(404)
+    } finally { release() }
+  })
+
+  it('决策查询超时返回408，卸载等待迟到读取排空并释放路由', async () => {
+    let release: () => void = () => {}
+    waitForDecisions = () => new Promise((resolve) => { release = () => { resolve(decisions) } })
+    const { address, entry } = await load({ requestTimeoutMs: 50 })
+    try {
+      const response = await fetch(`${address}/api/paper/decisions?limit=1`, { signal: AbortSignal.timeout(2000) })
+      expect(response.status).toBe(408)
+      let disposed = false
+      const disposal = entry.fiber?.dispose().then(() => { disposed = true })
+      await nextEventLoop()
+      expect(disposed).toBe(false)
+      release()
+      await disposal
+      expect((await fetch(`${address}/api/paper/decisions?limit=1`)).status).toBe(404)
     } finally { release() }
   })
 
@@ -291,7 +368,7 @@ describe('真实Loader模拟HTTP载体', () => {
       expect(disposed).toBe(false)
       release()
       await disposal
-      for (const path of ['/api/paper/snapshot', '/api/paper/records', '/api/paper/commands']) {
+      for (const path of ['/api/paper/snapshot', '/api/paper/records', '/api/paper/decisions', '/api/paper/commands']) {
         expect((await fetch(`${address}${path}`)).status).toBe(404)
         const unregister = context.webServer.register({ kind: 'exact', path, handler: (_req, res) => { res.end('replacement') } })
         expect(await (await fetch(`${address}${path}`)).text()).toBe('replacement')
@@ -323,12 +400,13 @@ describe('真实Loader模拟HTTP载体', () => {
     expect((await fetch(`${loaded.address}/api/paper/snapshot`)).status).toBe(404)
   })
 
-  it('注册冲突回滚此前已注册的同插件路由', async () => {
+  it.each(['records', 'decisions'])('注册冲突回滚此前已注册的同插件路由：%s', async (route) => {
     const loaded = await load({}, undefined, (ctx) => {
-      ctx.effect(() => ctx.webServer.register({ kind: 'exact', path: '/api/paper/records', handler: (_req, res) => { res.end('reserved') } }))
+      ctx.effect(() => ctx.webServer.register({ kind: 'exact', path: `/api/paper/${route}`, handler: (_req, res) => { res.end('reserved') } }))
     })
     expect(loaded.entry.fiber?.state).toBe(FiberState.FAILED)
     expect((await fetch(`${loaded.address}/api/paper/snapshot`)).status).toBe(404)
-    expect(await (await fetch(`${loaded.address}/api/paper/records`)).text()).toBe('reserved')
+    if (route === 'decisions') expect((await fetch(`${loaded.address}/api/paper/records`)).status).toBe(404)
+    expect(await (await fetch(`${loaded.address}/api/paper/${route}`)).text()).toBe('reserved')
   })
 })

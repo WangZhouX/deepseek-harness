@@ -1,6 +1,6 @@
 /** 列表、详情和模拟交易各自拥有生命周期；切换时释放旧页并隔离延迟加载。 */
 import { parseDetailRoute, detailUrl } from './detail-navigation.ts'
-import { parsePaperRoute, paperUrl } from './paper-navigation.ts'
+import { parsePaperActorScope, parsePaperRoute, paperUrl } from './paper-navigation.ts'
 import { text } from './locale.ts'
 import { mountMarketPage } from './page.ts'
 import type { IndicatorRuntimeConfig } from '../indicators/types.ts'
@@ -23,7 +23,7 @@ export function mountMarketApplication(root: HTMLElement, refreshIntervalMs: num
   function route(): void {
     const detail = parseDetailRoute(browserWindow.location.hash)
     const paper = parsePaperRoute(browserWindow.location.hash)
-    const key = paper !== null ? paperUrl(paper) : detail === null ? 'list' : detailUrl(detail)
+    const key = paper !== null ? paperUrl(paper, parsePaperActorScope(browserWindow.location.hash)) : detail === null ? 'list' : detailUrl(detail)
     if (key === current) return
     current = key
     const revision = ++generation

@@ -5,6 +5,8 @@ kind: "package-reference"
 
 # @deepseek-ai/dsh-host-market-binance
 
+> 维护入口已迁至[独立交易工程](../../../../trading-platform/packages/host/market-binance/README.md)。此目录保留为迁移前恢复参考，当前 `trading-web` profile 已加载 `@quant-trading/dsh-plugin`；后续开发请在新工程完成。
+
 <a id="summary"></a>
 ## 概述
 

@@ -5,7 +5,7 @@ import type { PaperSnapshot as WireSnapshot } from '@deepseek-ai/dsh-host-paper-
 import { mountPaperPage } from '../src/web/paper-page.ts'
 
 const empty: WireSnapshot = {
-  account: null, positions: [], orders: [], trades: [], ledger: [], risk: [], equity: [], statistics: null,
+  account: null, positions: [], orders: [], trades: [], closedTrades: [], ledger: [], risk: [], equity: [], statistics: null,
   meta: { revision: 0, asOf: 1700000000000, pricingStatus: 'empty', historyLimit: 50, historyTruncated: false,
     policy: { makerFeeRate: '0.0002', takerFeeRate: '0.0005', maxLeverage: 20, marginModel: 'simplified-cross',
       fundingSettlement: false, liquidation: false, limitFillModel: 'sampled-crossing' } },
@@ -16,19 +16,21 @@ let serverSnapshot = empty
 let fetcher: ReturnType<typeof vi.fn<typeof fetch>>
 beforeEach(() => {
   serverSnapshot = empty
-  fetcher = vi.fn<typeof fetch>().mockImplementation(async (_url, options) => {
+  fetcher = vi.fn<typeof fetch>().mockImplementation(async (url, options) => {
+    const requestUrl = typeof url === 'string' ? url : url instanceof URL ? url.href : url.url
+    if (requestUrl.includes('api/paper/decisions')) return Response.json({ records: [], nextCursor: null })
     if (options?.method === 'POST') { serverSnapshot = account; return new Response('{}') }
     return new Response(JSON.stringify(serverSnapshot))
   })
   vi.stubGlobal('fetch', fetcher)
 })
 
-const views = ['overview', 'positions', 'orders', 'trades', 'ledger', 'statistics', 'risk', 'settings'] as const
-const titles = ['账户总览', '持仓列表', '当前委托', '成交记录', '资金流水', '交易统计', '风控记录', '模拟设置']
+const views = ['overview', 'decisions', 'positions', 'orders', 'trades', 'ledger', 'statistics', 'risk', 'settings'] as const
+const titles = ['账户总览', '智能体决策', '持仓列表', '当前委托', '成交记录', '资金流水', '交易统计', '风控记录', '模拟设置']
 const tables = [
   { view: 'positions', columns: ['合约', '方向', '数量', '开仓均价', '标记价格', '浮动盈亏', '保证金', '杠杆', '操作来源', '详情'] },
   { view: 'orders', columns: ['合约', '方向', '委托类型', '委托价格', '数量', '已成交', '状态', '时间', '操作来源', '详情'] },
-  { view: 'trades', columns: ['成交时间', '合约', '方向', '价格', '数量', '成交额', '手续费', '操作来源', '详情'] },
+  { view: 'trades', columns: ['平仓时间', '合约', '方向', '开仓均价', '平仓均价', '数量', '净盈亏', '双边手续费', '负责人', '详情'] },
   { view: 'ledger', columns: ['时间', '流水类型', '币种', '变动金额', '变动后余额', '关联记录', '详情'] },
   { view: 'risk', columns: ['时间', '风险级别', '合约', '触发条件', '处理结果', '操作来源', '详情'] },
 ] as const
@@ -48,6 +50,7 @@ afterEach(async () => {
 async function mount(view: typeof views[number]): Promise<HTMLElement> {
   const root = mountPending(view)
   await vi.waitFor(() => { expect(root.getAttribute('aria-busy')).toBe('false') })
+  if (view === 'decisions') await vi.waitFor(() => { expect(root.querySelector('[data-paper-account-name]')?.textContent).toBe('尚未创建') })
   return root
 }
 
@@ -227,7 +230,7 @@ describe('模拟交易空状态页面', () => {
     expect(root.querySelector<HTMLInputElement>('[name="initialCapital"]')!.value).toBe('10000')
     expect(root.querySelectorAll('[data-paper-mode], [data-paper-demo]')).toHaveLength(0)
   })
-  it.each(views)('%s 保留八个栏目链接、唯一主标题及当前目录语义', async (view) => {
+  it.each(views)('%s 保留九个栏目链接、唯一主标题及当前目录语义', async (view) => {
     const root = await mount(view)
     expect(root.querySelectorAll('main')).toHaveLength(1)
     expect(root.querySelectorAll('h1')).toHaveLength(1)
@@ -287,10 +290,12 @@ describe('模拟交易空状态页面', () => {
     expect(root.querySelector('main')?.textContent).toContain('资金费结算和强平未模拟')
   })
 
-  it('成交记录区分成交与委托，并说明人工和智能体来源', async () => {
+  it('成交记录说明全部平仓后展示净盈亏，并提供未结束交易的持仓入口', async () => {
+    serverSnapshot = account
     const root = await mount('trades')
-    expect(root.querySelector('.page-heading p')?.textContent).toContain('实际成交')
-    expect(root.querySelector('.page-heading p')?.textContent).toContain('委托')
+    expect(root.querySelector('.page-heading p')?.textContent).toContain('全部平仓')
+    expect(root.querySelector('.page-heading p')?.textContent).toContain('净盈亏')
+    expect(root.querySelector('.paper-empty a[href="#/paper/positions"]')?.textContent).toBe('查看持仓列表')
     expect(root.querySelector('main')?.textContent).toContain('人工或智能体')
     expect(root.querySelectorAll('textarea, [role="log"]')).toHaveLength(0)
   })
@@ -309,8 +314,9 @@ describe('模拟交易空状态页面', () => {
       dispose?.()
       expect(root.childElementCount).toBe(0)
     }
-    expect(fetcher).toHaveBeenCalledTimes(views.length)
-    expect(fetcher.mock.calls.every(([url]) => url === 'api/paper/snapshot')).toBe(true)
+    expect(fetcher).toHaveBeenCalledTimes(views.length + 1)
+    expect(fetcher.mock.calls.filter(([url]) => url === 'api/paper/snapshot')).toHaveLength(views.length)
+    expect(fetcher.mock.calls.filter(([url]) => url === 'api/paper/decisions?limit=50')).toHaveLength(1)
     expect(getItem).not.toHaveBeenCalled()
     expect(setItem).not.toHaveBeenCalled()
     expect(removeItem).not.toHaveBeenCalled()

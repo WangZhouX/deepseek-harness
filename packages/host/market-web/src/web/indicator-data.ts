@@ -1,5 +1,6 @@
 /** 指标预热和真实高周期来源；页面更新驱动读取，取消后不再发布。 */
 import type { CandleInterval, MarketCandle, MarketCandles } from '@deepseek-ai/dsh-host-market-binance'
+import { previousPeriodStart } from '../indicators/calendar.ts'
 import type { IndicatorFrame, IndicatorInstance, IndicatorRuntimeConfig, IndicatorSource, IndicatorSupplementalFrame } from '../indicators/types.ts'
 import { decodeCandles } from './detail-data.ts'
 import type { DetailQuery } from './detail-data.ts'
@@ -28,15 +29,6 @@ function merge(older: readonly MarketCandle[], newer: readonly MarketCandle[]): 
   return [...new Map([...older, ...newer].map(candle => [candle.openTime, candle])).values()]
     .sort((left, right) => left.openTime - right.openTime)
 }
-/** 前值依赖真实UTC日历边界，月线不能用固定天数替代。 */
-function previousStart(time: number, interval: CandleInterval): number {
-  const date = new Date(time)
-  const midnight = Date.UTC(date.getUTCFullYear(), date.getUTCMonth(), date.getUTCDate())
-  if (interval === '1M') return Date.UTC(date.getUTCFullYear(), date.getUTCMonth() - 1, 1)
-  if (interval === '1w') return midnight - ((date.getUTCDay() + 6) % 7 + 7) * day
-  return midnight - day
-}
-
 /** 同一产品、完整合约和实际周期只拥有一条串行请求链。 */
 export class IndicatorDataController {
   private readonly lifetime = new AbortController()
@@ -333,7 +325,7 @@ export class IndicatorDataController {
       const order = intervalOrder.indexOf(interval) - intervalOrder.indexOf(this.query.interval)
       if (order < 0 || (order === 0 && (instance.kind === 'higher-candles' || recursive))) continue
       const left = instance.kind === 'previous-levels' || instance.kind === 'pivots' || instance.kind === 'key-levels'
-        ? previousStart(first.openTime, interval) : first.openTime
+        ? previousPeriodStart(first.openTime, interval) : first.openTime
       this.requireSource(interval, left, recursive ? Math.min(this.config.warmupCandles, this.config.maxCandles) : 0, recursive)
     }
     for (const [interval, source] of this.sources) {

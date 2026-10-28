@@ -4,7 +4,7 @@ import { paperUrl, paperViews, parsePaperRoute } from '../src/web/paper-navigati
 
 describe('模拟交易栏目地址', () => {
   it('每个栏目地址往返保持身份，查询参数不改变栏目', () => {
-    expect(paperViews).toEqual(['overview', 'positions', 'orders', 'trades', 'ledger', 'statistics', 'risk', 'settings'])
+    expect(paperViews).toEqual(['overview', 'decisions', 'positions', 'orders', 'trades', 'ledger', 'statistics', 'risk', 'settings'])
     for (const view of paperViews) {
       expect(paperUrl(view)).toBe('#/paper/' + view)
       expect(parsePaperRoute(paperUrl(view))).toBe(view)

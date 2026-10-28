@@ -31,6 +31,7 @@ import type { SubagentDescriptorData } from './descriptor.ts'
 import { establishCatalogChild, establishExternalCatalogChild } from './catalog.ts'
 import { SubagentError } from './error.ts'
 import { isAdjacentAgentSendMessageTool } from './internal.ts'
+import type { HostPromptBeforeAccept } from './internal.ts'
 import type { ActivationObserver } from './lifecycle.ts'
 import type {
   ContinuableCreateRequest, ContinuableCreateSpec, SubagentInterruptAuthority,
@@ -44,7 +45,7 @@ import { ActivationPool, ChildLock, activationAgent, captureLocalResult, observe
 import type { Activation, ActivationResource, LocalActivation } from './activation.ts'
 
 /** Inputs shared by model steering and human prompt delivery. */
-type ChildDeliveryOptions =
+type ChildDeliveryOptions = { readonly beforeAccept?: HostPromptBeforeAccept } & (
   | {
     readonly delivery: 'steer'
     /**
@@ -55,6 +56,7 @@ type ChildDeliveryOptions =
     readonly signal: AbortSignal
   }
   | { readonly delivery: 'queue'; readonly source: MessageSource; readonly signal: AbortSignal }
+)
 
 /** Package-private hooks supplied by the owning service. */
 interface SubagentHost {
@@ -582,6 +584,7 @@ export class SubagentManager {
    * @param content - model-visible prompt blocks.
    * @param source - durable attribution for the human prompt.
    * @param signal - caller cancellation before inbox acceptance.
+   * @param beforeAccept - 冷准备之后、同步投递之前的宿主复核，不允许等待同目标的递归投递。
    * @returns the accepted durable message id.
    */
   async queuePrompt(
@@ -590,8 +593,9 @@ export class SubagentManager {
     content: ContentBlock[],
     source: MessageSource,
     signal: AbortSignal,
+    beforeAccept?: HostPromptBeforeAccept,
   ): Promise<MessageId> {
-    return this.deliverToChild(parent, childId, content, { source, signal, delivery: 'queue' })
+    return this.deliverToChild(parent, childId, content, { source, signal, delivery: 'queue', ...beforeAccept === undefined ? {} : { beforeAccept } })
   }
 
   /**
@@ -601,6 +605,7 @@ export class SubagentManager {
    * @param content - model-visible prompt blocks.
    * @param source - durable attribution for the host prompt.
    * @param signal - caller cancellation before inbox acceptance.
+   * @param beforeAccept - 冷准备之后、同步投递之前的宿主复核，不允许等待同目标的递归投递。
    * @returns the accepted durable message id.
    */
   async steerPrompt(
@@ -609,8 +614,9 @@ export class SubagentManager {
     content: ContentBlock[],
     source: MessageSource,
     signal: AbortSignal,
+    beforeAccept?: HostPromptBeforeAccept,
   ): Promise<MessageId> {
-    return this.deliverToChild(parent, childId, content, { source, signal, delivery: 'steer' })
+    return this.deliverToChild(parent, childId, content, { source, signal, delivery: 'steer', ...beforeAccept === undefined ? {} : { beforeAccept } })
   }
 
   /** Admit local input synchronously before any teardown can begin. */
@@ -1264,7 +1270,12 @@ export class SubagentManager {
             return undefined
           }
         }
-        const messageId = this.submitAdmitted(activation, content, options, parent)
+        const message = options.source === undefined
+          ? createAgentMessage(parent, content)
+          : createUserMessage({ content, source: options.source })
+        const finalCheck = options.beforeAccept === undefined ? undefined : await options.beforeAccept(requireLocalActivation(activation).handle.agent, message.id)
+        if (typeof finalCheck === 'function') finalCheck()
+        const messageId = this.submitAdmitted(activation, message, options, parent)
         this.announce(activation)
         return messageId
       })
@@ -1390,7 +1401,12 @@ export class SubagentManager {
           throw new SubagentError(`subagent "${activation.childId}" is closing`, 'ACTIVATION_CLOSING')
         }
       }
-      const messageId = this.submitAdmitted(activation, content, options, parent)
+      const message = options.source === undefined
+        ? createAgentMessage(parent, content)
+        : createUserMessage({ content, source: options.source })
+      const finalCheck = options.beforeAccept === undefined ? undefined : await options.beforeAccept(requireLocalActivation(activation).handle.agent, message.id)
+      if (typeof finalCheck === 'function') finalCheck()
+      const messageId = this.submitAdmitted(activation, message, options, parent)
       commit?.()
       this.announce(activation)
       return messageId
@@ -1409,16 +1425,15 @@ export class SubagentManager {
   /** Build and submit one message across the final synchronous admission cutoff. */
   private submitAdmitted(
     activation: Activation,
-    content: ContentBlock[],
+    message: UserMessage,
     options: ChildDeliveryOptions,
     parent: Agent,
   ): MessageId {
-    const message = options.source === undefined
-      ? createAgentMessage(parent, content)
-      : createUserMessage({ content, source: options.source })
     options.signal.throwIfAborted()
     this.assertAdmitting(parent)
     this.authorizeLineage(parent, activation.childId, activation.parent.id)
+    const target = requireLocalActivation(activation).handle.agent
+    if (this.ctx.agents.get(target.id) !== target) throw new SubagentError('subagent input requires the exact prepared target agent', 'UNAUTHORIZED')
     this.acquireOwnership(parent, activation.childId)
     try {
       this.deliver(activation, message, options.delivery)

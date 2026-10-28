@@ -1,11 +1,12 @@
 /** 共享模拟账本的独立HTTP消费端。 */
 import type { Context } from '@deepseek-ai/cordis'
 import z from '@deepseek-ai/schemastery'
-import { EngineError, PaperRepositoryError, PaperTradingError } from '@deepseek-ai/dsh-host-paper-trading'
-import type { PaperCommand, PaperRecordsQuery } from '@deepseek-ai/dsh-host-paper-trading/types'
+import { EngineError, PaperDecisionError, PaperRepositoryError, PaperTradingError } from '@deepseek-ai/dsh-host-paper-trading'
+import type { PaperCommand, PaperDecisionsQuery, PaperRecordsQuery } from '@deepseek-ai/dsh-host-paper-trading/types'
+import { projectPaperDecisionsActorNames, projectPaperRecordsActorNames, projectPaperSnapshotActorNames } from '@deepseek-ai/dsh-host-paper-trading/actor-names'
 import type { IncomingMessage, ServerResponse } from 'node:http'
 import type {} from '@deepseek-ai/dsh-host-webserver'
-import { parsePaperCommand, parsePaperRecordsQuery } from './paper-http-parse.ts'
+import { parsePaperCommand, parsePaperDecisionsQuery, parsePaperRecordsQuery } from './paper-http-parse.ts'
 import { checkPaperRequestOrigin, loadPaperApiToken, paperCommandActor, PaperHttpError, parsePaperAllowedOrigin } from './paper-http-auth.ts'
 
 /** 模拟HTTP插件名称。 */
@@ -28,7 +29,7 @@ export const Config: z<Config> = z.object({
 })
 
 const bodyLimit = 32768
-type Route = 'snapshot' | 'records' | 'commands'
+type Route = 'snapshot' | 'records' | 'decisions' | 'commands'
 const conflicts = new Set(['account-exists', 'opposite-position', 'leverage-mismatch', 'insufficient-funds', 'order-not-open',
   'record-capacity', 'position-capacity', 'order-capacity'])
 
@@ -51,6 +52,10 @@ function businessError(error: unknown): PaperHttpError | undefined {
   }
   if (error instanceof PaperTradingError) {
     return new PaperHttpError({ 'invalid-query': 400, 'invalid-config': 503 }[error.code], error.message, error.code)
+  }
+  if (error instanceof PaperDecisionError) {
+    const statuses = { 'invalid-decision': 400, 'invalid-query': 400, 'order-not-found': 404, 'order-mismatch': 409, 'record-capacity': 409 }
+    return new PaperHttpError(statuses[error.code], error.message, error.code)
   }
   return undefined
 }
@@ -119,10 +124,20 @@ export async function apply(ctx: Context, config: Config): Promise<void> {
     if (route === 'records') {
       let query: PaperRecordsQuery
       try { query = parsePaperRecordsQuery(params) } catch (error) { throw new PaperHttpError(400, (error as Error).message) }
-      return ctx.paperTrading.records(query)
+      const page = await ctx.paperTrading.records(query)
+      return projectPaperRecordsActorNames(page, (actors, active) => ctx.paperTrading.resolveActorNames(actors, active), signal)
+    }
+    if (route === 'decisions') {
+      let query: PaperDecisionsQuery
+      try { query = parsePaperDecisionsQuery(params) } catch (error) { throw new PaperHttpError(400, (error as Error).message) }
+      const page = await ctx.paperTrading.decisions(query)
+      return projectPaperDecisionsActorNames(page, (actors, active) => ctx.paperTrading.resolveActorNames(actors, active), signal)
     }
     if (params.size !== 0) throw new PaperHttpError(400, '此模拟交易接口不接受查询参数。')
-    if (route === 'snapshot') return ctx.paperTrading.snapshot(signal)
+    if (route === 'snapshot') {
+      const snapshot = await ctx.paperTrading.snapshot(signal)
+      return projectPaperSnapshotActorNames(snapshot, (actors, active) => ctx.paperTrading.resolveActorNames(actors, active), signal)
+    }
     if (!/^application\/json(?:;\s*charset=utf-8)?$/i.test(req.headers['content-type'] ?? '')) {
       throw new PaperHttpError(415, '模拟交易写入须使用application/json。')
     }
@@ -138,7 +153,7 @@ export async function apply(ctx: Context, config: Config): Promise<void> {
     const pending = new Set<Promise<void>>()
     const unregister: (() => void)[] = []
     try {
-      for (const route of ['snapshot', 'records', 'commands'] as const) {
+      for (const route of ['snapshot', 'records', 'decisions', 'commands'] as const) {
         unregister.push(ctx.webServer.register({ kind: 'exact', path: `/api/paper/${route}`, async handler(req, res) {
           try { checkPaperRequestOrigin(req.headers, origin) } catch (error) {
             const diagnostic = error as PaperHttpError

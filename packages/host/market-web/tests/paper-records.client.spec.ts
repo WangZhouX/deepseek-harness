@@ -1,5 +1,6 @@
 // @vitest-environment jsdom
 /** 模拟交易记录在浏览器内的组合筛选、分页、导出与详情生命周期。 */
+import type { PaperActorId } from '@deepseek-ai/dsh-host-paper-trading/types'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import type { PaperOrder, PaperRecordId, PaperSnapshot, PaperTableView } from '../src/web/paper-types.ts'
 import * as ui from '../src/web/paper-ui.ts'
@@ -7,14 +8,14 @@ import * as dialogs from '../src/web/paper-dialog.ts'
 
 const start = new Date(2026, 8, 1, 8).getTime()
 const id = (value: string): PaperRecordId => value as PaperRecordId
-const actor = { kind: 'agent', name: '趋势助手' } as const
+const actor = { kind: 'agent', name: '趋势助手', id: 'agent:trend' as PaperActorId } as const
 const account = { name: '测试账户', asset: 'USDT', initialCapital: 1000, balance: 1000, equity: 1010,
   available: 900, margin: 100, frozen: 0, unrealizedPnl: 10, realizedPnl: 0, fees: 1, funding: 0 }
 const orders: PaperOrder[] = Array.from({ length: 36 }, (_, index) => ({
   id: id('order-' + String(index)), product: index % 3 === 0 ? 'coinm' : 'usdm', symbol: index % 3 === 0 ? 'BTCUSD_PERP' : 'ETHUSDT',
   side: index % 4 === 0 ? 'short' : 'long', type: index % 2 === 0 ? 'limit' : 'market', price: index % 2 === 0 ? 2000 : null,
   quantity: 4, filled: index % 2 === 0 ? 1 : 0, quantityAsset: 'ETH', status: index % 2 === 0 ? 'partial' : 'new',
-  createdAt: start + index * 1000, actor: index % 2 === 0 ? actor : { kind: 'human', name: '小王' }, priceAsset: 'USDT',
+  createdAt: start + index * 1000, actor: index % 2 === 0 ? actor : { kind: 'human', name: '小王', id: 'human:wang' as PaperActorId }, priceAsset: 'USDT',
 }))
 const snapshot: PaperSnapshot = {
   meta: null, account, positions: [{ id: id('position-1'), product: 'usdm', symbol: 'ETHUSDT', side: 'long', quantity: 2,
@@ -22,8 +23,13 @@ const snapshot: PaperSnapshot = {
     takeProfit: 2100, stopLoss: null, quantityAsset: 'ETH', priceAsset: 'USDT', marginAsset: 'USDT', pnlAsset: 'USDT' }],
   orders,
   trades: [{ id: id('trade-1'), orderId: id('order-1'), product: 'coinm', symbol: 'BTCUSD_PERP', side: 'short',
-    price: 60000, quantity: 2, amount: 200, fee: 0.0001, occurredAt: start, actor: { kind: 'human', name: '小王' },
+    price: 60000, quantity: 2, amount: 200, fee: 0.0001, occurredAt: start, actor: { kind: 'human', name: '小王', id: 'human:wang' as PaperActorId },
     quantityAsset: '张', priceAsset: 'USD', amountAsset: 'USD', feeAsset: 'BTC' }],
+  closedTrades: [{ id: id('closed-1'), orderId: id('close-order-1'), product: 'coinm', symbol: 'BTCUSD_PERP', side: 'short',
+    entryPrice: 62000, exitPrice: 60000, quantity: 2, amount: 200, fee: 0.0001, realizedPnl: 0.0002, netPnl: 0.0001,
+    openedAt: start, closedAt: start + 60000, actor, closeActor: { kind: 'human', name: '小王', id: 'human:wang' as PaperActorId },
+    actors: [actor, { kind: 'agent', name: '协作助手', id: 'agent:collaborator' as PaperActorId }, { kind: 'human', name: '小王', id: 'human:wang' as PaperActorId }],
+    quantityAsset: '张', priceAsset: 'USD', amountAsset: 'USD', feeAsset: 'BTC', pnlAsset: 'BTC' }],
   ledger: [{ id: id('ledger-1'), type: 'fee', asset: 'BTC', amount: -0.0001, balance: 0.5, occurredAt: start, reference: '=1+1,<script>"' }],
   risk: [{ id: id('risk-1'), severity: 'warning', symbol: 'ETHUSDT', condition: '<img src=x onerror=alert(1)>',
     result: '仅记录', occurredAt: start, actor }], equity: [], statistics: null,
@@ -65,10 +71,55 @@ function rowIds(root: HTMLElement): (string | null)[] {
 }
 
 describe('模拟交易记录', () => {
+  it('仅展示全部平仓的交易周期；原始开仓成交仍留在持仓而不进入成交记录', async () => {
+    const root = await mount('trades', { ...snapshot, closedTrades: [] })
+    expect(rowIds(root)).toEqual([])
+    expect(root.querySelector('tbody')?.textContent).toContain('暂无已平仓交易')
+    expect(root.querySelector('tbody')?.textContent).toContain('未结束的交易请在持仓列表查看')
+    expect(root.querySelector('tbody a[href="#/paper/positions"]')).not.toBeNull()
+    expect(root.querySelector<HTMLButtonElement>('[data-paper-action="export"]')?.disabled).toBe(true)
+    update!(snapshot)
+    expect(rowIds(root)).toEqual(['closed-1'])
+    expect(root.querySelector('tbody')?.textContent).not.toContain('trade-1')
+  })
+
+  it('平仓交易显示净盈亏正负色、双边费用和开平仓信息，详情与 CSV 保留全部参与者', async () => {
+    const closed = snapshot.closedTrades[0]!
+    const downloader = vi.spyOn(ui, 'downloadPaperCsv').mockImplementation(() => {})
+    const root = await mount('trades', { ...snapshot, closedTrades: [closed,
+      { ...closed, id: id('closed-loss'), netPnl: -0.0003, realizedPnl: -0.0002 },
+      { ...closed, id: id('closed-flat'), netPnl: 0, realizedPnl: 0.0001, actor: { kind: 'agent', name: '独立助手', id: 'agent:independent' as PaperActorId },
+        closeActor: { kind: 'agent', name: '独立助手', id: 'agent:independent' as PaperActorId }, actors: [{ kind: 'agent', name: '独立助手', id: 'agent:independent' as PaperActorId }] },
+    ] })
+    expect(root.querySelector('.paper-positive')?.textContent).toBe('0.0001 BTC')
+    expect(root.querySelector('.paper-negative')?.textContent).toBe('-0.0003 BTC')
+    expect(root.querySelector('[data-paper-id="closed-flat"] .paper-positive, [data-paper-id="closed-flat"] .paper-negative')).toBeNull()
+    expect([...root.querySelectorAll('thead th')].map(node => node.textContent)).toContain('净盈亏')
+    expect([...root.querySelectorAll('thead th')].map(node => node.textContent)).toContain('双边手续费')
+    expect(root.querySelector('tbody')?.textContent).toContain('62,000.00 USD')
+    expect(root.querySelector('tbody')?.textContent).toContain('60,000.00 USD')
+    for (const source of ['human', 'actor:human:wang', 'actor:agent:collaborator']) {
+      select(root, 'source', source)
+      expect(rowIds(root)).toEqual(['closed-1', 'closed-loss'])
+    }
+    click(root, 'details')
+    const details = document.querySelector('[role="dialog"]')!
+    expect(details.textContent).toContain('开仓时间2026/09/01 08:00:00')
+    expect(details.textContent).toContain('平仓时间2026/09/01 08:01:00')
+    expect(details.textContent).toContain('毛盈亏0.0002 BTC')
+    expect(details.textContent).toContain('开仓负责者智能体 · 趋势助手')
+    expect(details.textContent).toContain('平仓操作者人工 · 小王')
+    expect(details.textContent).toContain('参与者智能体 · 趋势助手、智能体 · 协作助手、人工 · 小王')
+    click(root, 'export')
+    const exported = downloader.mock.calls[0]![2]
+    expect(exported[0]).toEqual(expect.arrayContaining(['净盈亏', '毛盈亏', '双边手续费', '开仓时间', '平仓时间', '开仓负责者', '平仓操作者', '参与者']))
+    expect(exported[1]?.join(' ')).toContain('智能体 · 协作助手')
+  })
+
   it('快照刷新保留搜索节点、焦点、光标和筛选分页，仅在新末页之前夹紧页码', async () => {
     const many = Array.from({ length: 65 }, (_, index) => ({ ...orders[2]!, id: id(`refresh-${index}`), createdAt: start + index }))
     const root = await mount('orders', { ...snapshot, orders: many })
-    for (const [name, value] of Object.entries({ product: 'usdm', side: 'long', type: 'limit', status: 'partial', source: 'actor:agent:趋势助手', sort: 'oldest', pageSize: '20' })) select(root, name, value)
+    for (const [name, value] of Object.entries({ product: 'usdm', side: 'long', type: 'limit', status: 'partial', source: 'actor:agent:trend', sort: 'oldest', pageSize: '20' })) select(root, name, value)
     const selected = [...root.querySelectorAll<HTMLSelectElement>('select')].map(control => ({ control, value: control.value }))
     const search = root.querySelector<HTMLInputElement>('input[name="search"]')!
     search.value = 'ETH'
@@ -98,14 +149,14 @@ describe('模拟交易记录', () => {
   it.each(['orders', 'ledger'] as const)('%s 动态筛选更新后保留已消失选值和焦点，并能选择新选项', async (view) => {
     const root = await mount(view)
     const name = view === 'orders' ? 'source' : 'asset'
-    const value = view === 'orders' ? 'actor:agent:趋势助手' : 'BTC'
+    const value = view === 'orders' ? 'actor:agent:trend' : 'BTC'
     const label = view === 'orders' ? '智能体 · 趋势助手' : 'BTC'
     select(root, name, value)
     const control = root.querySelector<HTMLSelectElement>(`select[name="${name}"]`)!
     control.focus()
-    const newValue = view === 'orders' ? 'actor:human:新来源' : 'USDC'
+    const newValue = view === 'orders' ? 'actor:human:new' : 'USDC'
     const data = { ...snapshot,
-      orders: [{ ...orders[0]!, actor: { kind: 'human', name: '新来源' } as const }],
+      orders: [{ ...orders[0]!, actor: { kind: 'human', name: '新来源', id: 'human:new' as PaperActorId } as const }],
       ledger: [{ ...snapshot.ledger[0]!, asset: 'USDC' }],
     }
     update!(data)
@@ -227,7 +278,7 @@ describe('模拟交易记录', () => {
 
   it('按具体来源姓名筛选并搜索编号，提交搜索不会刷新页面', async () => {
     const root = await mount('orders')
-    select(root, 'source', 'actor:agent:趋势助手')
+    select(root, 'source', 'actor:agent:trend')
     expect(rowIds(root)).toHaveLength(10)
     expect(root.querySelector('.paper-record-count')?.textContent).toBe('共 18 条')
     const search = root.querySelector<HTMLInputElement>('input[name="search"]')!
@@ -287,7 +338,7 @@ describe('模拟交易记录', () => {
   })
 
   it.each(['positions', 'orders', 'trades', 'ledger', 'risk'] as const)('%s 区分未创建账户与已有账户的空记录', async (view) => {
-    const empty = { ...snapshot, account: null, positions: [], orders: [], trades: [], ledger: [], risk: [] }
+    const empty = { ...snapshot, account: null, positions: [], orders: [], trades: [], closedTrades: [], ledger: [], risk: [] }
     const root = await mount(view, empty)
     expect(root.querySelector('tbody')?.textContent).toContain('模拟账户尚未创建')
     expect(root.querySelector('tbody a[href="#/paper/settings"]')).not.toBeNull()
@@ -295,7 +346,7 @@ describe('模拟交易记录', () => {
     expect(root.querySelectorAll('thead th[scope="col"]')).toHaveLength(root.querySelectorAll('thead th').length)
     dispose?.()
     const second = await mount(view, { ...empty, account })
-    expect(second.querySelector('tbody')?.textContent).toContain('当前账户在此栏目尚无记录')
+    expect(second.querySelector('tbody')?.textContent).toContain(view === 'trades' ? '未结束的交易请在持仓列表查看' : '当前账户在此栏目尚无记录')
     expect(second.querySelector('tbody')?.textContent).not.toContain('尚未创建')
   })
 
@@ -306,8 +357,8 @@ describe('模拟交易记录', () => {
     trigger.click()
     const dialog = document.querySelector<HTMLElement>('[role="dialog"]')!
     expect(dialog).not.toBeNull()
-    expect(dialog.textContent).toContain(view === 'orders' ? 'order-35' : view === 'positions' ? 'position-1' : view === 'trades' ? 'trade-1' : view === 'ledger' ? 'ledger-1' : 'risk-1')
-    expect(dialog.querySelectorAll('dt')).toHaveLength(({ positions: 14, orders: 11, trades: 11, ledger: 7, risk: 7 })[view])
+    expect(dialog.textContent).toContain(view === 'orders' ? 'order-35' : view === 'positions' ? 'position-1' : view === 'trades' ? 'closed-1' : view === 'ledger' ? 'ledger-1' : 'risk-1')
+    expect(dialog.querySelectorAll('dt')).toHaveLength(({ positions: 14, orders: 11, trades: 17, ledger: 7, risk: 7 })[view])
     const values = Object.fromEntries<string>([...dialog.querySelectorAll('.paper-record-detail > div')].map(node =>
       [node.querySelector('dt')!.textContent, node.querySelector('dd')!.textContent] as const))
     if (view === 'positions') expect(values).toMatchObject({
@@ -320,8 +371,10 @@ describe('模拟交易记录', () => {
       已成交: '0.00000000 / 4.00 ETH', 状态: '待成交', 委托时间: '2026/09/01 08:00:35', 操作来源: '人工 · 小王',
     })
     if (view === 'trades') expect(values).toMatchObject({
-      关联委托编号: 'order-1', 合约类型: '币本位合约', 方向: '空', 价格: '60,000.00 USD', 数量: '2.00 张',
-      成交额: '200.00 USD', 手续费: '0.0001 BTC', 时间: '2026/09/01 08:00:00', 操作来源: '人工 · 小王',
+      关联委托编号: 'close-order-1', 合约类型: '币本位合约', 方向: '空', 开仓均价: '62,000.00 USD', 平仓均价: '60,000.00 USD', 数量: '2.00 张',
+      成交额: '200.00 USD', 双边手续费: '0.0001 BTC', 毛盈亏: '0.0002 BTC', 净盈亏: '0.0001 BTC',
+      开仓时间: '2026/09/01 08:00:00', 平仓时间: '2026/09/01 08:01:00', 开仓负责者: '智能体 · 趋势助手', 平仓操作者: '人工 · 小王',
+      参与者: '智能体 · 趋势助手、智能体 · 协作助手、人工 · 小王',
     })
     if (view === 'ledger') expect(values).toMatchObject({
       记录类型: '手续费', 币种: 'BTC', 变动金额: '-0.0001 BTC', 变动后余额: '0.50 BTC',
@@ -344,7 +397,7 @@ describe('模拟交易记录', () => {
       expect(dialog.textContent).toContain('ETH')
     }
     if (view === 'trades') {
-      expect(dialog.textContent).toContain('关联委托编号order-1')
+      expect(dialog.textContent).toContain('关联委托编号close-order-1')
       expect(dialog.textContent).toContain('BTC')
       expect(dialog.textContent).toContain('USD')
       expect(dialog.textContent).toContain('张')
@@ -399,7 +452,7 @@ describe('模拟交易记录', () => {
   it('保留小额单位、盈亏颜色、委托进度和风控级别，所有特殊文本按文本展示', async () => {
     const position = snapshot.positions[0]!
     const root = await mount('positions', { ...snapshot, positions: [position, { ...position, id: id('position-2'), side: 'short', unrealizedPnl: -10,
-      actor: { kind: 'agent', name: '<svg onload=alert(1)>' }, takeProfit: null, stopLoss: 1990 }] })
+      actor: { kind: 'agent', name: '<svg onload=alert(1)>', id: 'agent:escaped' as PaperActorId }, takeProfit: null, stopLoss: 1990 }] })
     expect(root.querySelector('.paper-positive')?.textContent).toContain('10')
     expect(root.querySelector('.paper-negative')?.textContent).toContain('-10')
     expect(root.querySelectorAll('svg')).toHaveLength(0)
@@ -508,13 +561,13 @@ describe('模拟交易记录', () => {
     unrelated.click()
     expect(document.querySelector('[role="dialog"]')).toBeNull()
     dispose?.()
-    const tradeRoot = await mount('trades', { ...snapshot, trades: [snapshot.trades[0]!,
-      { ...snapshot.trades[0]!, id: id('usdm-long'), product: 'usdm', side: 'long' },
-      { ...snapshot.trades[0]!, id: id('coin-long'), side: 'long' },
+    const tradeRoot = await mount('trades', { ...snapshot, closedTrades: [snapshot.closedTrades[0]!,
+      { ...snapshot.closedTrades[0]!, id: id('usdm-long'), product: 'usdm', side: 'long' },
+      { ...snapshot.closedTrades[0]!, id: id('coin-long'), side: 'long' },
     ] })
     select(tradeRoot, 'product', 'coinm')
     select(tradeRoot, 'side', 'short')
-    expect(rowIds(tradeRoot)).toEqual(['trade-1'])
+    expect(rowIds(tradeRoot)).toEqual(['closed-1'])
   })
 
   it('保存五类表格的可见字段、筛选与单位快照', async () => {
