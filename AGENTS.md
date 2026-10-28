@@ -2,6 +2,19 @@
 
 DeepSeek Harness is an all-plugin Cordis agent harness. Read [docs/architecture.md](docs/architecture.md) before changing `packages/`; follow [docs/AGENTS.md](docs/AGENTS.md) for documentation.
 
+## 本地定制仓库的 Git 提交与推送规范
+
+以下规则适用于本地定制仓库；推送目标和共享历史保护以本节为准。
+
+- 每次接手先核对仓库根目录、分支、HEAD、工作区及暂存区，记录起点和文件责任范围；共享目录由一名负责人串行执行暂存、提交和分支操作。
+- 所有经用户授权的源码、测试、配置及文档修改都须留下 Git 提交记录，每个独立目的单独提交。未完成工作在独立工作分支保留明确标记的 WIP 提交并说明剩余问题；只读无改动不创建空提交。
+- 提交信息使用 `<type>(<scope>): 中文说明`，类型为 `feat`、`fix`、`refactor`、`test`、`docs` 或 `chore`；非简单改动在正文说明原因、关键变化和实际验证，失败及未执行检查如实列出。
+- 只暂存本任务的明确路径或变更块，审阅暂存差异并执行 `git diff --cached --check`；禁止在共享目录盲目 `git add .`／`git add -A`。同文件混有他人修改先协调，不顺带提交、回退或覆盖。
+- 原目录 `lib` 是在线产物；检查、提交、上游合并及推送使用正常隔离 clone。先审查钩子副作用：现有 pre-commit 会自动修复并扩大暂存范围，pre-push 的 typecheck 包含 host 构建；不得在原运行目录触发，不静默禁用钩子。按改动范围验证，低影响文档检查文本、编码和链接；未验证业务修改不作为已完成修复推入主分支，安全衔接提交时保留原工作区和并行修改。
+- 唯一推送目标是用户仓库 `WangZhouX/deepseek-harness` 的 `origin`；推送前核对全部 fetch／push URL、分支及跟踪关系，`remote.pushDefault` 保持 `origin`，只推明确分支。`upstream` 保留 `deepseek-ai/deepseek-harness` 及完整历史、许可证，仅用于拉取，push URL 保持 `DISABLED`；禁止向上游或其他账户推送，禁止 `--all`／`--mirror`。
+- 上游更新须在隔离副本审查、合并和验证后作为可追踪提交推送自有仓库；不自动覆盖本地定制。未经用户明确授权，不改写共享历史，不执行 amend、rebase、强推或会丢失修改的 reset、clean、checkout。
+- 不提交密钥、认证地址、私有配置、数据库、账户／会话／Goal 历史、日志、临时备份和在线产物；核实际暂存内容。交付须报告 SHA、分支、改动摘要、实际检查和推送结果；推送受阻保留本地提交并说明。Git 操作不授予交易 start／resume／arm、部署、重启或修改原账户与历史的权限。
+
 ## Pre-stable APIs and released Session data
 
 Public APIs are pre-stable; update every consumer. Follow [version/status](docs/session-format-status.md) and [type acknowledgements](docs/cookbook/reviewing-persistence-type-changes.md). [Adjacent migration](.agents/notes/implemented/architecture/2026-08-31-released-session-format-migrations.md) may add a version-named successor but never move, overwrite, or delete committed generations; predecessors imply neither fallback nor downgrade support. SQLite uses monotonic `SCHEMA_VERSION`.
