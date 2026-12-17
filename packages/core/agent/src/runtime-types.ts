@@ -337,6 +337,14 @@ declare module '@deepseek-ai/cordis' {
     'agent/inbox/discarded'(this: Scoped<Agent>, payload: { agent: Agent; message: UserMessage }): void
     // ---- the machine's extension points ----
     /**
+     * Resolve scoped tool availability after inbox claims, before the step captures its registry.
+     * An error stops preparation before any model request. Cancellation belongs to this turn.
+     * @param payload.agent - Agent whose tool declarations are about to be captured.
+     * @param payload.signal - cancellation signal for the current turn.
+     * @mode serial
+     */
+    'agent/before-tool-step'(this: Scoped<Agent>, payload: { agent: Agent; signal: AbortSignal }): undefined | Promise<undefined>
+    /**
      * Reject a proposed step or replace the messages that enter it. Calling
      * `next()` preserves the current messages.
      * @param payload.agent - the agent proposing the step.
