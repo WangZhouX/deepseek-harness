@@ -45,10 +45,14 @@ import { AssistantStreamAttempt } from './assistant-stream.ts'
 
 //---------------------------------类型定义  会话投影、运行状态与步骤数据----------------------------
 /** Projected facts consumed by this driver; registration stays with the factory. */
+/**
+ * 通过历史事件计算出当前状态，这个过程就可以理解为投影。
+ * 这里传递的是读取当前状态的函数，所以智能体后续可以继续获得最新状态
+ */
 interface LoopProjections {
-  /** Current model selection, including pending changes. */
+  /**当前模型选择，包括待定变更. */
   readonly modelSelection: () => ModelSelectionProjectionState
-  /** Current queued and claimed input. */
+  /** 当前已排队和已认领的输入. */
   readonly inbox: () => InboxProjectionState
 }
 
@@ -170,6 +174,7 @@ export class ReactLoopAgent implements Agent {
     public readonly options: AgentOptions,
     //  当前智能体操作的会话 所有需要记录的用户消息、模型回答、工具结果等，都通过 Session 进入日志
     public readonly session: Session,
+    // 消息投影
     projections: LoopProjections,
     lastTurn: number,
     private readonly lifetimeSignal: AbortSignal,
@@ -203,22 +208,56 @@ export class ReactLoopAgent implements Agent {
 
   //---------------------------------接收消息  send、followup、steer、inject----------------------------
   send(message: UserMessage, target: InboxTarget, wakeup: boolean): void {
-    // Waking input cannot join an aborted activity, so it starts the next turn.
-    // Captured before the insertion so a reentrant cancel from a splice observer cannot reclassify it.
+    /**
+       * 判断当前任务是否正在取消
+       * 1、唤醒输入无法加入已中止的活动，因此它会开始下一回合。
+       * 2、在插入之前捕获，因此来自拼接观察者的重入取消无法对其进行重新分类。
+       */
     const wakingAfterAbort = wakeup && this.phase.kind !== 'idle' && this.phase.abort.signal.aborted
+    /**
+       * 确定消息进入哪个队列 是进入取消 还是 下一轮turn
+       * 如果旧任务已经取消，新收到的唤醒消息会被安排到新的一轮
+       */
     const resolvedTarget = wakingAfterAbort ? 'next-turn' : target
+    /**
+       * 将消息放进收件箱 inbox
+       * resolvedTarget	操作哪个队列
+       * Infinity	从队列末尾操作
+       * 0	不删除已有消息
+       * [message]	插入当前消息
+       *
+       *
+       * 消息进入收件箱时，就已经通过 agent/inbox/spliced 事件进入了 Session 记录。
+       * 但是，它还没有成为模型能够看到的聊天消息。
+       */
     this.inbox.splice(resolvedTarget, Infinity, 0, [message])
+
+    /**
+       * 执行循环即将启动
+       */
     if (wakeup) this.wakeDriver(wakingAfterAbort)
   }
 
+  /**
+     * 新的用户任务消息
+     * @param input 用户输入
+     */
   followup(input: UserMessage): void {
     this.send(input, 'next-turn', true)
   }
 
+  /**
+     * 运行过程中补充要求
+     * @param input 用户输入
+     */
   steer(input: UserMessage): void {
     this.send(input, 'next-step', true)
   }
 
+  /**
+     * 	注入供后续使用的上下文
+     * @param input 用户输入
+     */
   inject(input: UserMessage): void {
     this.send(input, 'next-step', false)
   }
@@ -273,8 +312,9 @@ export class ReactLoopAgent implements Agent {
    *   the inbox insertion so a reentrant cancel cannot reclassify it.
    */
   private wakeDriver(wakeAfterAbort = false): void {
+    // 如果这个 Agent 实例的生命周期已经结束，就不再启动新的执行循环。
     if (this.lifetimeSignal.aborted) return
-    if (this.phase.kind !== 'idle') {
+    if (this.phase.kind !== 'idle') { // 如果不是闲置状态 如果 Agent 当前已经在工作，就不能直接再启动一个驱动
       // Maintenance and aborted drivers cannot deliver the wake: latch it for
       // replay at convergence. Live drivers claim queued work themselves;
       // disposal never latches, so teardown waits on no model turn.
@@ -284,8 +324,25 @@ export class ReactLoopAgent implements Agent {
       }
       return
     }
+    // 如果是空闲状态 那么就进行 启动
+    /**
+       * 1、创建等待当前工作完成的 Promise  driver
+       * driver.promise  等待任务完成
+       * driver.resolve  通知任务成功结束
+       * driver.reject   通知任务异常结束
+       */
     const driver = Promise.withResolvers<void>()
+    /**
+       * 2、保存等待对象
+       * 后续其他代码可以通过 whenIdle() 等待 Agent 工作结束。
+       */
     this.activityDone = driver.promise
+    /**
+       * 3、设置运行状态
+       * 此时状态发生变化。 idle → running
+       * turn 和 step 此时仍然是 0。
+       * 只有在真正开启轮次和步骤时才会增加。
+       */
     this.setPhase({
       kind: 'running',
       abort: new AbortController(),
@@ -293,6 +350,10 @@ export class ReactLoopAgent implements Agent {
       step: 0,
       wakeRequested: false,
     })
+    /**
+       * 4、调用 kick()
+       * withInitiator 用来标记当前执行链由哪个 Agent 发起
+       */
     this.loopCtx.agents.withInitiator(this, () => this.kick()).then(driver.resolve, driver.reject)
   }
   //---------------------------------唤醒执行循环end----------------------------
