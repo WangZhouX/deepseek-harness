@@ -337,10 +337,10 @@ declare module '@deepseek-ai/cordis' {
     'agent/inbox/discarded'(this: Scoped<Agent>, payload: { agent: Agent; message: UserMessage }): void
     // ---- the machine's extension points ----
     /**
-     * Resolve scoped tool availability after inbox claims, before the step captures its registry.
-     * An error stops preparation before any model request. Cancellation belongs to this turn.
-     * @param payload.agent - Agent whose tool declarations are about to be captured.
-     * @param payload.signal - cancellation signal for the current turn.
+     * 取出本步消息后、固定工具列表前，依次等待插件更新当前智能体可用的工具。
+     * 如果监听器抛出异常，本步准备随即中止，不会向模型发送请求。
+     * @param payload.agent - 即将确定本步工具列表的智能体，由事件派发器自动传入。
+     * @param payload.signal - 当前轮次的取消信号，插件应将其传给异步授权查询等操作。
      * @mode serial
      */
     'agent/before-tool-step'(this: Scoped<Agent>, payload: { agent: Agent; signal: AbortSignal }): undefined | Promise<undefined>

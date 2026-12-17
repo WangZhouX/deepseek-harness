@@ -4,6 +4,7 @@
  * @module dsh-agent-loop/agent
  */
 
+//---------------------------------引入依赖  import----------------------------
 import type {
   Agent,
   AgentCancelCause,
@@ -40,7 +41,9 @@ import type { Context } from '@deepseek-ai/cordis'
 import { ReactLoopInbox, type InboxProjectionState } from './inbox.ts'
 import { RuntimeContextProjection } from './runtime-context.ts'
 import { AssistantStreamAttempt } from './assistant-stream.ts'
+//---------------------------------引入依赖end----------------------------
 
+//---------------------------------类型定义  会话投影、运行状态与步骤数据----------------------------
 /** Projected facts consumed by this driver; registration stays with the factory. */
 interface LoopProjections {
   /** Current model selection, including pending changes. */
@@ -49,14 +52,36 @@ interface LoopProjections {
   readonly inbox: () => InboxProjectionState
 }
 
+///// *****  这个是状态机  idle 空闲状态  running 运行状态  maintenance 维护状态
+/**
+ * 为什么需要设计状态机？
+ * 假如用户快速连续发送三条消息。
+ * 消息1：分析合同
+ * 消息2：再检查付款条款
+ * 消息3：最后生成报告
+ * 如果每收到一条消息，就直接启动一个独立的 Agent 执行循环，那么三个循环可能同时修改同一份 Session。
+ * 这会产生消息顺序混乱、重复请求、工具执行冲突等问题。
+ * 状态机可以帮助程序确保同一个 Agent 的工作由一个活动中的驱动协调。
+ */
 type Phase =
-  | { kind: 'idle'; lastTurn: number }
+/**
+ * kind	当前阶段
+ * lastTurn 记录上一次轮次的编号
+ */
+    | { kind: 'idle'; lastTurn: number }
   | {
     kind: 'maintenance'
     abort: AbortController
     lastTurn: number
     wakeRequested: boolean
   }
+    /**
+     * kind	当前阶段
+     * abort	用于取消当前工作
+     * turn	当前第几轮
+     * step	当前第几步
+     * wakeRequested	收尾时是否需要再检查唤醒请求
+     */
   | { kind: 'running'; abort: AbortController; turn: number; step: number; wakeRequested: boolean }
 
 type StepEndReason = Extract<TurnEndReason, { kind: 'completed' | 'max-tokens' }>
@@ -72,7 +97,9 @@ type PreparedStep =
     /** Entries the step declared; its tool batch and program calls execute only these. */
     toolStep: ToolStep
   }
+//---------------------------------类型定义end----------------------------
 
+//---------------------------------辅助函数  	处理请求配置与取消原因----------------------------
 /** Remove adapter-derived values before plugins propose the next request config. */
 function requestProposal(header: EpochHeader): LlmCallConfig {
   if (header.adapterDefaults === undefined) return header.config
@@ -106,13 +133,15 @@ function abortedCancelCause(signal: AbortSignal): AgentCancelCause | undefined {
       return assertNever(cause)
   }
 }
+//---------------------------------辅助函数end----------------------------
 
+//---------------------------------定义智能体属性----------------------------
 /** Drives one session through turn and step boundaries. */
 export class ReactLoopAgent implements Agent {
-  readonly model: AgentModel
-  readonly inbox: ReactLoopInbox
-  private phase: Phase
-  private activityDone: Promise<void> = Promise.resolve()
+  readonly model: AgentModel  // 管理本 Agent 使用的模型选择 例如 provider、model、推理强度等
+  readonly inbox: ReactLoopInbox  // 负责管理等待处理的消息
+  private phase: Phase  // 内部状态
+  private activityDone: Promise<void> = Promise.resolve()  // 用于等待当前工作结束
 
   /** The agent-scoped registration boundary; the lifecycle owner unwinds it after the driver exits. */
   readonly scope: Scope
@@ -131,11 +160,15 @@ export class ReactLoopAgent implements Agent {
   private assistantAttemptCounter = 0
   /** Identities fully frozen by this loop; weak references do not retain replaced history. */
   private readonly frozenMessages = new WeakSet<Message>()
+  //---------------------------------定义智能体属性end----------------------------
 
+  //---------------------------------初始化智能体  constructor----------------------------
   constructor(
+    // Cordis 的运行上下文  通过 loopCtx，Agent 能够访问其他插件提供的服务
     private loopCtx: Context,
     public readonly id: SessionId,
     public readonly options: AgentOptions,
+    //  当前智能体操作的会话 所有需要记录的用户消息、模型回答、工具结果等，都通过 Session 进入日志
     public readonly session: Session,
     projections: LoopProjections,
     lastTurn: number,
@@ -150,7 +183,9 @@ export class ReactLoopAgent implements Agent {
     this.phase = { kind: 'idle', lastTurn }
     this.runtimeContext = new RuntimeContextProjection(this.ctx, session)
   }
+  //---------------------------------初始化智能体end----------------------------
 
+  //---------------------------------状态管理  status、setPhase----------------------------
   get status(): AgentStatus {
     return this.phase.kind === 'idle' || this.phase.kind === 'maintenance' ? 'idle' : 'running'
   }
@@ -164,7 +199,9 @@ export class ReactLoopAgent implements Agent {
       this.dispatch.emit('agent/status', { status })
     }
   }
+  //---------------------------------状态管理end----------------------------
 
+  //---------------------------------接收消息  send、followup、steer、inject----------------------------
   send(message: UserMessage, target: InboxTarget, wakeup: boolean): void {
     // Waking input cannot join an aborted activity, so it starts the next turn.
     // Captured before the insertion so a reentrant cancel from a splice observer cannot reclassify it.
@@ -185,7 +222,9 @@ export class ReactLoopAgent implements Agent {
   inject(input: UserMessage): void {
     this.send(input, 'next-step', false)
   }
+  //---------------------------------接收消息end----------------------------
 
+  //---------------------------------取消任务  cancel----------------------------
   cancel(cause: AgentCancelCause, options: CancelOptions = {}): void {
     try {
       if (!options.keepInbox) this.inbox.clear()
@@ -197,7 +236,9 @@ export class ReactLoopAgent implements Agent {
       }
     }
   }
+  //---------------------------------取消任务end----------------------------
 
+  //---------------------------------执行维护任务  runMaintenance----------------------------
   runMaintenance<T>(job: (signal: AbortSignal) => Promise<T>): Promise<T> {
     if (this.phase.kind !== 'idle') throw new Error(`agent "${this.id}" already has active work`)
     const done = Promise.withResolvers<void>()
@@ -220,7 +261,9 @@ export class ReactLoopAgent implements Agent {
       }
     })()
   }
+  //---------------------------------执行维护任务end----------------------------
 
+  //---------------------------------唤醒执行循环  wakeDriver----------------------------
   /**
    * Start one driver, or latch its wake behind maintenance or an aborted
    * activity. A wake sent while idle always opens its turn boundary, even
@@ -252,7 +295,9 @@ export class ReactLoopAgent implements Agent {
     })
     this.loopCtx.agents.withInitiator(this, () => this.kick()).then(driver.resolve, driver.reject)
   }
+  //---------------------------------唤醒执行循环end----------------------------
 
+  //---------------------------------等待与错误处理  whenIdle、throwError----------------------------
   async whenIdle(): Promise<void> {
     let activity: Promise<void>
     do {
@@ -267,7 +312,9 @@ export class ReactLoopAgent implements Agent {
     this.dispatch.emit('agent/error', { turn, step, error })
     throw error
   }
+  //---------------------------------等待与错误处理end----------------------------
 
+  //---------------------------------主驱动循环  kick（第一层循环，处理多个轮次）----------------------------
   private async kick(): Promise<void> {
     try {
       while (await this.turn()) {}
@@ -282,7 +329,9 @@ export class ReactLoopAgent implements Agent {
       }
     }
   }
+  //---------------------------------主驱动循环end----------------------------
 
+  //---------------------------------准备下一步  preStep----------------------------
   private async preStep(target: InboxTarget, position: { turn: number; step: number }): Promise<PreparedStep> {
     /* v8 ignore next -- private callers establish the running phase before proposing a step */
     if (this.phase.kind !== 'running') throw new Error(`agent "${this.id}": pre-step outside running phase`)
@@ -292,7 +341,9 @@ export class ReactLoopAgent implements Agent {
     if (selection === undefined) {
       throw new Error(`agent "${this.id}" has no provider/model: set AgentOptions.provider and AgentOptions.model or record a model selection`)
     }
+    // 等待插件完成授权检查。工具列表一旦固定，新增的工具就只能在下一步生效。
     await this.dispatch.serial('agent/before-tool-step', { signal })
+    // 等待期间用户可能已取消本轮任务，此时应停止准备模型请求。
     signal.throwIfAborted()
     const toolStep = ToolStep.capture(this.loopCtx.tools, this)
     const assembly = await this.loopCtx.systemPrompt.assemble({ ...assembleContextFor(this, signal), modelSelection: selection, toolStep })
@@ -312,7 +363,9 @@ export class ReactLoopAgent implements Agent {
     if (decision.kind === 'reject') return decision
     return { ...decision, assembly, selection, toolStep }
   }
+  //---------------------------------准备下一步end----------------------------
 
+  //---------------------------------执行一轮任务  turn（第二层循环，处理本轮的多个步骤）----------------------------
   /** Open one turn before claiming its first proposed step. */
   private async turn(): Promise<boolean> {
     if (this.phase.kind !== 'running') {
@@ -421,7 +474,9 @@ export class ReactLoopAgent implements Agent {
     phase.step = 0
     return true
   }
+  //---------------------------------执行一轮任务end----------------------------
 
+  //---------------------------------模型请求与工具调用  step（第三层循环，在当前步骤内重试请求）----------------------------
   private async step(decision: Extract<PreparedStep, { kind: 'enter' }>): Promise<StepEndReason | null> {
     /* v8 ignore next -- private callers establish the running phase before executing a step */
     if (this.phase.kind !== 'running') throw new Error(`agent "${this.id}": step outside running phase`)
@@ -592,7 +647,9 @@ export class ReactLoopAgent implements Agent {
       }
     }
   }
+  //---------------------------------模型请求与工具调用end----------------------------
 
+  //---------------------------------准备请求配置  prepareRequest----------------------------
   /** Resolve request config for the step's selection and bind its adapter before admitting model-visible input. */
   private async prepareRequest(
     turn: number,
@@ -635,7 +692,9 @@ export class ReactLoopAgent implements Agent {
     signal.throwIfAborted()
     return { config, ...preparedCall === undefined ? {} : { preparedCall } }
   }
+  //---------------------------------准备请求配置end----------------------------
 
+  //---------------------------------构造最终模型请求  buildRequest----------------------------
   /** Log the resolved envelope and derive a frozen request from the admitted surface. */
   private buildRequest(
     config: LlmCallConfig,
@@ -726,4 +785,5 @@ export class ReactLoopAgent implements Agent {
     }))
     return request
   }
+  //---------------------------------构造最终模型请求end----------------------------
 }
