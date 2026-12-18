@@ -16,6 +16,7 @@ import type { Agent, InboxTarget, ModelSelection } from './types.ts'
 export type { Agent } from './types.ts'
 import type {} from '@deepseek-ai/dsh-system-prompt'
 declare module '@deepseek-ai/dsh-system-prompt' {
+  // 这里给提示词组装参数补充类型。实际的 agent 由 dispatch.ts 中的 assembleContextFor() 提供，模型选择由调用方补上。
   interface AssembleContext {
     /** Agent for this assembly; absent on diagnostics. When present, `scope` must identify the same agent. */
     agent?: Agent
@@ -52,6 +53,7 @@ export interface CancelOptions {
 
 /** Agent-owned access to the model choice for future steps. */
 export interface Model {
+  // 这个接口规定调用方式。跟进 current() 和 select() 的实际逻辑可看 model-selection.ts 里的 AgentModel。
   /**
    * Resolve the choice for the next step to begin preparation. Recorded choices
    * take precedence over the last request and then the Agent's live options.
@@ -73,6 +75,7 @@ export interface Model {
 
 /** Agent-owned access to pending work; concrete storage belongs to the driver. */
 export interface Inbox {
+  // Inbox 可以直接编辑尚未处理的消息。需要唤醒智能体时，使用下面 Agent 接口的 followup() 或 steer()。
   /** Prompts awaiting individual turns. */
   readonly nextTurn: readonly UserMessage[]
   /** Input awaiting the next step boundary. */
@@ -137,6 +140,7 @@ export type AgentStatus = 'idle' | 'running'
 
 /** Whether and with which messages the loop enters a proposed step. */
 export type PreStepDecision =
+  // 判断 kind 后，只有 enter 分支才携带候选消息。通过这次检查时，消息还没有写入模型历史。
   | { kind: 'reject' }
   | {
     kind: 'enter'
@@ -187,6 +191,8 @@ export type AssistantStreamFrame =
       | { readonly kind: 'abandoned' }
   }
 
+// 扩充 types.ts 中同一个 Agent 接口。两处声明合并后，既能访问 agent.id，也能调用 agent.model.current()。
+// 这些方法签名描述调用者能做什么，具体行为由运行中的智能体实例提供。
 declare module './types.ts' {
   interface Agent {
     /** Route fallback and output controls; live accessors apply until the Session records a selection or request. */
@@ -199,6 +205,7 @@ declare module './types.ts' {
     readonly inbox: Inbox
     /** The current lifecycle state, mirrored on every `agent/status` transition. */
     readonly status: AgentStatus
+    // ctx.agents 管理多个实例。这里的 agent.ctx 供单个实例注册专属能力，释放实例时一并清理。
     /** Agent-scoped context; its contributions are agent-local, unwind on disposal, and reject registration afterward. */
     readonly ctx: Context
 
@@ -272,9 +279,11 @@ declare module './types.ts' {
   }
 }
 
+// index.ts 扩充 Context，规定从哪里取得服务。这里扩充 Events，规定监听器会收到什么、要返回什么。
 declare module '@deepseek-ai/cordis' {
   interface Events {
     // ---- lifecycle ----
+    // agent/created 在登记之后、创建完成之前发出。监听器可以查到实例，在这里等待它空闲会和初始化相互等待。
     /**
      * An entered agent is ready for per-agent initialization after factory setup.
      * Listeners run in order and are awaited before creation resolves. AgentLoop
@@ -336,6 +345,7 @@ declare module '@deepseek-ai/cordis' {
      */
     'agent/inbox/discarded'(this: Scoped<Agent>, payload: { agent: Agent; message: UserMessage }): void
     // ---- the machine's extension points ----
+    // serial 按顺序等待监听器。waterfall 允许插件通过 await next() 取得后续处理结果，再决定是否调整。
     /**
      * 取出本步消息后、固定工具列表前，依次等待插件更新当前智能体可用的工具。
      * 如果监听器抛出异常，本步准备随即中止，不会向模型发送请求。

@@ -19,6 +19,8 @@ import type { Agent, TurnBoundaryProjection } from './types.ts'
 import type { AgentOptions, SessionStartSource } from './runtime-types.ts'
 import { turnBoundaryProjectionDefinition } from './projection.ts'
 
+// 包入口。其他模块从 @deepseek-ai/dsh-agent 导入下面的名字，具体定义仍在各自的源文件中。
+// 例如 Agent 的字段分布在 types.ts 和 runtime-types.ts，agent.model 的默认实现则是 model-selection.ts 中的 AgentModel。
 export * from './runtime-types.ts'
 export * from './types.ts'
 export { AgentModel, modelSelectionProjectionDefinition, installModelSelection } from './model-selection.ts'
@@ -28,6 +30,7 @@ export * from './consumed-work.ts'
 export { agentCarrier, agentEvents, assembleContextFor, emitAgentEvent } from './dispatch.ts'
 export type { AgentEventDispatch, AgentSubjectEvent } from './dispatch.ts'
 
+// 这里让 TypeScript 识别 ctx.agents。实际的服务实例由 AgentRegistry 构造函数中的 super(ctx, 'agents') 注册。
 declare module '@deepseek-ai/cordis' {
   interface Context {
     agents: AgentRegistry
@@ -65,6 +68,7 @@ export type AgentSetup = (
  * lineage); the factory creates the session and agent under that identity.
  */
 export interface CreateAgentOptions {
+  // 这一层描述要创建哪一个实例。嵌套的 agentOptions 只提供模型选择和输出参数等初始设置。
   /** The live agent/session identity. */
   readonly sessionId: SessionId
   /**
@@ -191,6 +195,7 @@ export interface CreateAgentFromDataOptions {
  * reaches the same teardown internally.
  */
 export interface AgentHandle {
+  // 创建者拿到 agent 和配套的 dispose。按 ID 查询的调用者只拿到 agent，不能通过查询结果释放整个实例。
   agent: Agent
   dispose(): Promise<void>
 }
@@ -256,10 +261,12 @@ const DISPOSED_INITIATOR_MESSAGE = 'agent initiator scope is disposed'
 
 /** All mutable lifecycle state for one exact registry entry. */
 interface AgentEntry {
+  // store 保存整条登记记录。get(id) 只返回其中的 agent，通知进度和延迟移除标记由注册表自己维护。
   readonly id: SessionId
   readonly agent: Agent
   readonly carrier: Scoped<Agent>
   announced: boolean
+  // announced 表示已开始通知，announcing 表示通知仍在进行。监听器尚未返回时两者可以同时为 true。
   announcing: boolean
   detachRequested: boolean
 }
@@ -287,12 +294,15 @@ interface FactorySlot {
  * boundaries. Returned Promise boundaries drain during teardown, except a
  * nested lineage that starts an owning-fiber unload is excluded from its own drain.
  */
-export class AgentRegistry extends Service {
+export class AgentRegistry extends Service {   // 依赖注入到cordis
   static inject = ['sessionProjections']
 
   private turnBoundaryProjectionHandle!: ProjectionHandle<TurnBoundaryProjection>
+  // 智能体管理。store 按会话 ID 保存已登记的实例，factory 保存创建和恢复实例的方法。
+  // Agent 空闲时仍在表里。释放后会从表里移除，已持久化的历史仍可用于恢复。
   private store = new Map<SessionId, AgentEntry>()
-  private factory: FactorySlot | undefined
+  private factory: FactorySlot | undefined   // 智能体创建工厂
+  // store 回答“这个 ID 对应谁”，initiators 回答“当前这段异步工作由谁发起”。并发的对话可以各有发起者。
   private readonly initiators = new AsyncLocalStorage<Agent | undefined>()
   private readonly initiatorRuns = new AsyncLocalStorage<InitiatorRun>()
   private initiatorState: 'active' | 'closing' | 'disposed' = 'active'
@@ -301,6 +311,7 @@ export class AgentRegistry extends Service {
   private initiatorDisposal: Promise<void> | undefined
 
   constructor(ctx: Context) {
+    // 这里的服务名决定了调用入口 ctx.agents。这个注册表管理多个实例，每个实例各有自己的会话 ID。
     super(ctx, 'agents')
     ctx.inject(['typert'], (typeCtx) => {
       typeCtx.typert.lookups.register('agent', {
@@ -333,6 +344,7 @@ export class AgentRegistry extends Service {
   }
 
   protected async [Service.init](): Promise<void> {
+    // projection.ts 定义如何根据事件更新轮次位置。这里只注册一次规则，下面按不同 session 读取各自的进度。
     this.turnBoundaryProjectionHandle = await this.ctx.sessionProjections.register(turnBoundaryProjectionDefinition)
   }
 
@@ -356,6 +368,7 @@ export class AgentRegistry extends Service {
    * @throws when this service instance has been disposed.
    */
   currentInitiator(): Agent | undefined {
+    // 例如 A 创建 B 时，B 的 setup 参数指向 B，继承的发起者仍可能是 A。两者分别回答“操作谁”和“谁发起”。
     this.assertInitiatorsReadable()
     return this.initiators.getStore()
   }
@@ -403,6 +416,7 @@ export class AgentRegistry extends Service {
    * @throws when the initiator scope is closing/disposed, or when `operation` throws.
    */
   withoutInitiator<T>(operation: () => T): T {
+    // 多个智能体共享的定时任务应避免继承首个创建它的智能体身份。清除归属不会移除任何登记记录。
     return this.runWithInitiator(undefined, operation)
   }
 
@@ -418,7 +432,8 @@ export class AgentRegistry extends Service {
    *   Cordis effect disposer (single-shot): composite (generator) effects may
    *   yield it directly — exact identity nests the teardown in order.
    */
-  setFactory(factory: AgentFactory): () => void {
+  setFactory(factory: AgentFactory): () => void {   // 	注册智能体创建工厂
+    // 默认由 AgentLoop 初始化时注册一次。多个会话共用这个工厂，各自拥有独立的 Agent。
     const dispose = this.ctx.effect(() => {
       if (this.factory !== undefined) throw new Error('an agent factory is already registered')
       // Avoid stacking two Cordis shadow layers when a caller passes a Service
@@ -438,6 +453,7 @@ export class AgentRegistry extends Service {
 
   /** Return the active creation factory. */
   private requireFactory(): FactorySlot {
+    // 注册表可以已经存在而工厂还没装好。此时仍能查询已登记实例，但 create() 和 resume() 无法构造新实例。
     if (this.factory === undefined) throw new Error(NO_FACTORY_MESSAGE)
     return this.factory
   }
@@ -451,12 +467,14 @@ export class AgentRegistry extends Service {
    * @param options - shared identity, session seed/metadata, and agent options.
    * @returns the handle after setup, rollback-covered publication, and loop start complete.
    */
-  async create(options: CreateAgentOptions): Promise<AgentHandle> {
+  async create(options: CreateAgentOptions): Promise<AgentHandle> {  // 创建新的智能体
+    // 调用者只依赖 ctx.agents.create()。下面取出的 target 负责构造实例，默认实现见 agent-loop 的 createAgent()。
     const ownerCtx = this.ctx
     // Re-trace a Service-backed factory through the accessing context
     // explicitly. This preserves AgentLoop's dependency origin while binding
     // its effects to ownerCtx; plain factories receive ownerCtx as an explicit
     // capability and need no Cordis tracker magic.
+    // 对象解构取出 setFactory() 保存的 target。调用 createAgent 时依次传入创建者的上下文、创建选项。
     const { target } = this.requireFactory()
     const receiver = getTraceable(ownerCtx, target)
     // oxlint-disable-next-line typescript/unbound-method -- Reflect.apply intentionally supplies the caller-traced receiver
@@ -469,8 +487,9 @@ export class AgentRegistry extends Service {
    * session persistence is not configured or persistence/setup fails.
    * @param options - persisted identity, configuration, and setup.
    * @returns the handle after setup, rollback-covered publication, and loop start complete.
-   */
+   */ // 	根据历史会话恢复智能体
   async resume(options: ResumeAgentOptions): Promise<AgentHandle> {
+    // 恢复要根据 ID 打开已保存的会话并重建实例。只想找当前已登记的实例时用 get(id)。
     const ownerCtx = this.ctx
     const { target } = this.requireFactory()
     const receiver = getTraceable(ownerCtx, target)
@@ -519,8 +538,9 @@ export class AgentRegistry extends Service {
    *   yielding a wrapper would leave it disposing as a concurrent sibling on
    *   owner unload, unregistering the agent (and emitting `agent/disposed`)
    *   while its final turn is still draining.
-   */
+   */ // 	注册已经构造好的智能体
   register(agent: Agent): ReturnType<Context['effect']> {
+    // 调用者已经有一个构造好的 Agent，这里只负责登记和通知。create() 则会先委托工厂构造实例。
     return this.ctx.effect(async function* (this: AgentRegistry) {
       yield this.enter(agent)
       await this.announce(agent, 'startup')
@@ -538,8 +558,9 @@ export class AgentRegistry extends Service {
    *   `agent/disposed` with listener failures contained. When called from a
    *   `agent/created` listener, removal and disposal wait until the serial
    *   creation dispatch settles.
-   */
+   */ // 将智能体加入注册表
   enter(agent: Agent): () => void {
+    // Agent 和 Session 共用 ID。即使两个创建请求同时完成准备，也只允许一个实例占用这个 ID。
     const id = agent.id
     if (id !== agent.session.id) {
       throw new Error(`agent id "${id}" does not match session id "${agent.session.id}"`)
@@ -556,8 +577,10 @@ export class AgentRegistry extends Service {
       announcing: false,
       detachRequested: false,
     }
+    // 登记先于通知，因此 agent/created 监听器可以通过 get(id) 查到这个实例。
     this.store.set(id, entry)
     let entered = true
+    // 返回的函数记住本次登记的 entry。发出创建通知期间收到移除请求，等通知结束后再移除。
     const detach = (): void => {
       if (!entered) return
       entered = false
@@ -577,6 +600,7 @@ export class AgentRegistry extends Service {
 
   /** Remove one exact entered agent and emit its paired disposal when announced. */
   private detachEntered(entry: AgentEntry): void {
+    // 同一会话以后可能恢复出新实例。只有当前记录仍是旧 entry 本身，旧的清理函数才有权删除它。
     entry.detachRequested = false
     // A stale capability can never delete a later same-id lifecycle. The
     // captured entry identity is the final boundary.
@@ -615,7 +639,7 @@ export class AgentRegistry extends Service {
    * @throws if `agent` is not the exact live registry entry for its id, or its
    *   creation announcement already began (including a reentrant call from a
    *   creation listener).
-   */
+   */ // 通知其他插件智能体已创建
   async announce(agent: Agent, source: SessionStartSource, signal?: AbortSignal): Promise<void> {
     const entry = this.store.get(agent.id)
     if (entry === undefined || entry.agent !== agent) {
@@ -644,16 +668,18 @@ export class AgentRegistry extends Service {
    * Look up a live agent.
    * @param id - the shared agent/session id to look up.
    * @returns the agent, or undefined when no live agent has that id.
-   */
+   */ // 	根据 ID 获取智能体
   get(id: SessionId): Agent | undefined {
+    // Map 查找失败时得到 undefined。可选链 ?. 让查找在这里结束，不会触发创建或读取磁盘。
     return this.store.get(id)?.agent
   }
 
   /**
    * All live agents, in registration order.
    * @returns a fresh array; mutating it does not affect the registry.
-   */
+   */ // 	获取所有已登记的智能体
   list(): Agent[] {
+    // 先把 Map 的值展开为数组，再从每条记录取出 agent。数组是新的，里面的实例仍与注册表共享。
     return [...this.store.values()].map(entry => entry.agent)
   }
 
@@ -679,6 +705,7 @@ export class AgentRegistry extends Service {
 
   /** Establish one tracked initiator or clearing boundary. */
   private runWithInitiator<T>(agent: Agent | undefined, operation: () => T): T {
+    // 内层调用可能继承外层发起者，也可能改用另一个 Agent。parent 记录嵌套的调用关系，供服务退出时清理。
     if (this.initiatorState !== 'active') throw new Error(DISPOSED_INITIATOR_MESSAGE)
     const run: InitiatorRun = {
       active: true,
@@ -693,6 +720,7 @@ export class AgentRegistry extends Service {
       throw error
     }
     if (isPromise(result)) {
+      // 异步调用返回 Promise 时工作仍可能在进行。成功或失败都要释放本次计数，调用者仍拿到原 Promise。
       try {
         void Promise.prototype.then.call(
           result,

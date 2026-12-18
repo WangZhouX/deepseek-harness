@@ -14,6 +14,7 @@ import type { JsonValue } from '@deepseek-ai/dsh-util-values'
 
 /** Public live-agent handle; the runtime face augments its live capabilities. */
 export interface Agent {
+  // 只需要辨认智能体时，知道会话 ID 就够了。运行时可用的 model、inbox、followup 等成员由 runtime-types.ts 扩充。
   /** Session-backed Agent identity. */
   readonly id: SessionId
 }
@@ -41,6 +42,7 @@ export type InboxTarget = 'next-turn' | 'next-step'
 
 /** Complete pending Inbox value reconstructed from durable splices. */
 export interface InboxState {
+  // next-turn 中的普通任务逐轮处理，next-step 中的补充输入可以在同一轮的下一步一起取出。
   readonly 'next-turn': readonly UserMessage[]
   readonly 'next-step': readonly UserMessage[]
 }
@@ -65,6 +67,7 @@ declare module '@deepseek-ai/dsh-session-projection/types' {
 
 /** Turn and step positions recorded in a Session. */
 export interface TurnBoundaryProjection {
+  // turn 是第几轮，seq 是事件在整份日志中的位置。第 3 轮的开始事件可以位于日志的第 80 号位置。
   /** Seq of the open turn's `turn/start`, or null between turns. */
   readonly openTurnStartSeq: OptionalSessionSeq
   /** Seq of the latest `step/start` event, or null before the first step. */
@@ -87,6 +90,7 @@ export interface ModelSelection {
 
 /** Client view of the durable model-selection fold. */
 export interface ModelSelectionProjection {
+  // 刚从 A 切到 B 时，最近的请求可能仍使用 A，而 next 已经是 B。计算规则见 model-selection.ts。
   /** Selection used by the latest recorded model request. */
   readonly lastUsed: ModelSelection | null
   /** Selection the next model step uses; null while the Agent's initial options supply the route. */
@@ -102,6 +106,7 @@ declare module '@deepseek-ai/dsh-session-projection/types' {
 
 declare module '@deepseek-ai/dsh-session/types' {
   interface SessionEventMap {
+    // 这两个事件会进入会话日志，恢复时可以重算队列和模型选择。实时通知的类型另见 runtime-types.ts 中的 Events。
     /**
      * One normalized mutation of an agent's durable pending-message lists.
      * The session-projection registry applies the committed event before

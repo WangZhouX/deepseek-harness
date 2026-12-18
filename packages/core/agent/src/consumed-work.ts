@@ -16,6 +16,7 @@ import type { SessionEvent, TurnEndReason } from '@deepseek-ai/dsh-session'
 
 /** How one agent log accounts for the work it consumed. */
 export interface ConsumedWork {
+  // end 可能是成功、失败或被中止的轮次。droppedUnrun 另记此后还没开始处理就被移除的输入。
   /**
    * The latest closed turn that accounts for consumed work: one that entered a
    * model step, or one that claimed inbox input and then failed, was stopped,
@@ -77,6 +78,7 @@ function accountsForClaim(reason: TurnEndReason): boolean {
  * @returns the accounting turn when one closed, and whether work was dropped unrun after it.
  */
 export function foldConsumedWork(events: readonly SessionEvent[]): ConsumedWork {
+  // 从日志计算处理结果，不依赖 Agent 是否仍在线。若只传入一段日志，统计范围也只包括这段事件。
   let state: ConsumedWorkFoldState | undefined
   for (const event of events) state = foldConsumedWorkForEvent(state, event)
   return { ...state?.end === undefined ? {} : { end: state.end }, droppedUnrun: state?.droppedUnrun ?? false }
@@ -90,6 +92,7 @@ export function foldConsumedWork(events: readonly SessionEvent[]): ConsumedWork 
  * @returns the fold that includes `event`.
  */
 export function foldConsumedWorkForEvent(state: ConsumedWorkFoldState | undefined, event: SessionEvent): ConsumedWorkFoldState {
+  // claimed 记录哪些轮次取过输入，stepped 记录哪些轮次启动过步骤。插件可能在两者之间拒绝一条输入。
   const stepped = state?.stepped ?? new Set<number>()
   const claimed = state?.claimed ?? new Set<number>()
   let open = state?.open
@@ -103,6 +106,7 @@ export function foldConsumedWorkForEvent(state: ConsumedWorkFoldState | undefine
       stepped.add(event.data.turn)
       break
     case 'agent/inbox/spliced': {
+      // 从队列移除消息有两种含义。驱动取走消息表示认领，标有 canceled 且没有替代消息才算直接丢弃。
       const { removedCount, outcome, inserted } = event.data
       if (removedCount === undefined) break
       // A replacement keeps the work pending under a new identity, so only a
@@ -117,6 +121,7 @@ export function foldConsumedWorkForEvent(state: ConsumedWorkFoldState | undefine
       open = undefined
       const hadStep = stepped.delete(turn)
       const hadClaim = claimed.delete(turn)
+      // 没开步骤却以 completed 结束的空轮次不会覆盖之前的记录。已认领又被 blocked 的输入则有明确结果。
       if (hadStep || (hadClaim && accountsForClaim(reason))) {
         end = event
         // Anything dropped before this turn closed is what its own ending

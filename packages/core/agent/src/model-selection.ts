@@ -17,6 +17,7 @@ import { z } from 'zod'
  * default again instead of pinning it as a choice.
  */
 export interface ModelSelectionProjectionState {
+  // lastUsed 看最近记录的请求头，pending 看之后尚未被匹配请求采用的选择。两者都为空时再看初始化选项。
   /** Selection used by the latest recorded model request. */
   readonly lastUsed: ModelSelection | null
   /** Later recorded selection not yet used by a matching model request. */
@@ -57,6 +58,7 @@ function sameModelSelection(left: ModelSelection | null, right: ModelSelection |
 
 /** Selection a recorded request used, omitting an effort the adapter defaulted. */
 function selectionOfHeader({ config, adapterDefaults }: EpochHeader): ModelSelection {
+  // 请求头包含实际生效的值。恢复选择时排除适配器自动填入的推理强度，下一次仍可采用当时的默认值。
   return toSelection(config.provider, config.model, adapterDefaults?.reasoningEffort === true ? undefined : config.reasoningEffort)
 }
 
@@ -76,15 +78,18 @@ export const modelSelectionProjectionDefinition: Required<ProjectionDefinition<'
   stateSchema: z.object({ lastUsed: selectionSchema, pending: selectionSchema }),
   init: () => ({ lastUsed: null, pending: null }),
   apply: (state, event) => {
+    // 用户选 B 时先记为 pending。若此前准备好的 A 此时才写入请求头，B 仍要保留给下一步。
     if (event.type === 'model/selection') {
       return sameModelSelection(state.pending, event.data) ? state : { ...state, pending: event.data }
     }
     if (event.type !== 'request/header') return state
     const lastUsed = selectionOfHeader(event.data.header)
+    // 请求头的提供方、模型和显式推理强度都匹配时，这次选择才算已采用。
     const pending = sameModelSelection(state.pending, lastUsed) ? null : state.pending
     return sameModelSelection(state.lastUsed, lastUsed) && pending === state.pending ? state : { lastUsed, pending }
   },
   wire: {
+    // 对外只展示日志能还原的选择。即使 next 为 null，实例仍可能从 options 得到可用的默认模型。
     viewSchema: z.object({ lastUsed: selectionSchema, next: selectionSchema }),
     view: state => ({ lastUsed: state.lastUsed, next: state.pending ?? state.lastUsed }),
   },
@@ -104,6 +109,7 @@ export class AgentModel implements Model {
   ) {}
 
   current(): Readonly<ModelSelection> | undefined {
+    // 读取下一步会采用的选择，优先级为 pending、lastUsed、options。返回副本，调用方修改副本不会切换模型。
     const recorded = this.recordedSelection()
     if (recorded !== null) return { ...recorded }
     const { provider, model, reasoningEffort } = this.options
@@ -111,6 +117,7 @@ export class AgentModel implements Model {
   }
 
   select(selection: Readonly<ModelSelection>): void {
+    // 只和已经记录的选择比较。即使与初始默认值相同，首次明确选择仍需写入日志，恢复时才有记录可查。
     if (sameModelSelection(this.recordedSelection(), selection)) return
     this.session.append('model/selection', toSelection(selection.provider, selection.model, selection.reasoningEffort))
   }
@@ -158,6 +165,7 @@ function modelSwitchNotice(previous: ModelSelection, selected: ModelSelection) {
  * @returns Disposer for the scoped pre-step listener.
  */
 export function installModelSelection(agentCtx: Context): () => void {
+  // select() 记录选择供程序读取。安装这个监听器后，符合条件的模型切换还会在下一步的输入中加入文字提醒。
   return agentCtx.on(
     'agent/pre-step',
     async ({ agent, messages, signal, step, modelSelection }, next): Promise<PreStepDecision> => {
@@ -166,6 +174,7 @@ export function installModelSelection(agentCtx: Context): () => void {
       // The loop skips an empty first step and an emptied offered continuation.
       if (decision.messages.length === 0 && (step === 1 || messages.length > 0)) return decision
       const previous = agent.session.requestHeader()?.config
+      // 提醒只关心提供方或模型变化。仅修改推理强度会更新选择，但不需要告诉模型换了回答者。
       if (
         previous === undefined
         || (modelSelection.provider === previous.provider && modelSelection.model === previous.model)

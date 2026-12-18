@@ -24,7 +24,9 @@ import type { Agent } from './types.ts'
  * @param lookup - the registry's live-Agent lookup by Session id.
  */
 export function installTurnArchiveAdmission(ctx: Context, lookup: (sessionId: SessionId) => Agent | undefined): void {
+  // index.ts 传入的是按 ID 查询实例的函数。每次收到事件才查，避免一直持有已经释放的旧实例。
   ctx.on('workspace/session-activity', async ({ sessionId }, next) => {
+    // 等待用户批准时轮次仍在进行。这里只报告活动，调用 next() 还可以保留其他模块报告的活动。
     const running = lookup(sessionId)?.status === 'running'
     const rest = await next()
     if (!running) return rest
@@ -32,6 +34,7 @@ export function installTurnArchiveAdmission(ctx: Context, lookup: (sessionId: Se
     return [own, ...rest]
   })
   ctx.on('workspace/session-stop', ({ sessionId }) => {
+    // 收到停止请求才取消运行中的工作。这里省略 keepInbox，排队输入也会被清理，后续不会因这些消息再次唤醒。
     const agent = lookup(sessionId)
     if (agent?.status === 'running') agent.cancel({ kind: 'user' })
   })

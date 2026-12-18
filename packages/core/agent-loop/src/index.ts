@@ -177,8 +177,10 @@ const profileConfig = z.object({
   agents: z.any<unknown>().description('Deprecated and ignored. Create and resume Agents through ctx.agents.'),
 })
 
-/** Concrete agent driver service that registers its creation factory on `ctx.agents`. */
+/** Concrete agent driver service that registers its creation factory on `ctx.agents`. */ // 继承了 Cordis 提供的 Service 类
 export class AgentLoop extends Service {
+  // 智能体生命周期。这个服务负责创建和释放实例，每个实例在 agent.ts 中运行自己的对话循环。
+  // inject 列出这个服务的依赖。其中 agents 对应下面接收创建工厂的 ctx.agents。
   static inject = ['agents', 'sessions', 'llm', 'tools', 'systemPrompt', 'sessionProjections', 'sessionData']
 
   /** Runtime schema for the parallel-call budget and the deprecated startup configuration. */
@@ -191,6 +193,7 @@ export class AgentLoop extends Service {
   private readonly runtime: { ctx: Context }
   /** Plain factory registered on `ctx.agents`; delegates to the loop's private creation paths. */
   private readonly factory: AgentFactory = {
+    // 三种数据来源分别是新会话、已保存的会话、调用者已取得的数据，最终都交给 initializeAgent()。
     createAgent: (ownerCtx, options) => this.createAgent(ownerCtx, options),
     resume: (ownerCtx, options) => this.resume(ownerCtx, options),
     createFromData: (ownerCtx, data, options) => this.createFromData(ownerCtx, data, options),
@@ -200,6 +203,7 @@ export class AgentLoop extends Service {
 
   constructor(ctx: Context, config: Config)
   constructor(ctx: Context, { agents, maxParallelToolCalls }: ReturnType<typeof profileConfig>) {
+    // 对外提供 ctx.agentLoop。另一个服务 ctx.agents 来自 core/agent，负责管理所有已登记的智能体。
     super(ctx, 'agentLoop')
 
     if (agents && (!Array.isArray(agents) || agents.length > 0)) {
@@ -215,8 +219,10 @@ export class AgentLoop extends Service {
     const ownership = this.ownership
     // Agent projections remain readable until teardown finishes.
     ctx.effect(() => () => ownership.dispose(), 'agentLoop.transactions()')
+    // 先注册从会话事件计算状态的规则。创建具体实例时，readerFor(session) 才会绑定到某个会话。
     this.modelProjectionHandle = await ctx.sessionProjections.register(modelSelectionProjectionDefinition)
     this.inboxProjectionHandle = await ctx.sessionProjections.register(inboxProjectionDefinition)
+    // 这里只登记创建方法。应用真正调用 ctx.agents.create() 时，才会进入下面的 createAgent()。
     ctx.effect(() => ctx.agents.setFactory(this.factory), 'agentLoop.setFactory()')
     ctx.systemPrompt.variable('provider', context => context.modelSelection?.provider ?? context.agent?.options.provider)
     ctx.systemPrompt.variable('model', context => context.modelSelection?.model ?? context.agent?.options.model)
@@ -236,6 +242,7 @@ export class AgentLoop extends Service {
   ): Promise<AgentHandle> {
     const { session, agentOptions, source, data, setup, signal: callerSignal } = options
     const id = session.id
+    // ownerCtx 决定谁负责释放这个实例，loopCtx 提供循环所需的服务。实例还会创建自己的 agent.ctx。
     const loopCtx = this.runtime.ctx
 
     // The caller's signal governs creation. Owner disposal and factory
@@ -260,6 +267,7 @@ export class AgentLoop extends Service {
     // Reverse teardown, memoized so every racing owner awaits one quiescence:
     // stop the machine, unwind the scope, drain and close the session's write
     // path, leave the registries, release bookkeeping.
+    // 显式调用 dispose() 和创建者退出都可能触发清理。??= 让后来的调用等待同一个清理任务。
     const teardown = (): Promise<void> => (disposing ??= (async () => {
       abort.abort(new Error(this.ownership.isActive()
         ? `agent "${id}" lifecycle disposed`
@@ -286,6 +294,7 @@ export class AgentLoop extends Service {
             failures.push(error)
           }
           // A failed queue write must not release resources underneath work.
+          // 取消后仍可能产生收尾事件。等驱动退出，再关闭数据并从注册表中移除实例。
           await machine.whenIdle()
         }
       } catch (error: unknown) {
@@ -335,11 +344,13 @@ export class AgentLoop extends Service {
           : new Error(`agent "${id}" creation aborted`, { cause: callerSignal.reason })
       }
       const lastTurn = loopCtx.agents.turnBoundaryOf(session).lastTurn
+      // 恢复会话时轮次接着历史编号，模型选择和排队消息也从同一份 Session 读取。
       const projections = {
         modelSelection: this.modelProjectionHandle.readerFor(session),
         inbox: this.inboxProjectionHandle.readerFor(session),
       }
       unfollowOwner = ownerCtx.effect(function* () {
+        // 这里才构造具体实例。此刻还不能通过 ctx.agents.get(id) 找到它，必须等下面的 enter()。
         const created = machine = new ReactLoopAgent(
           loopCtx, id, agentOptions, session,
           projections,
@@ -388,6 +399,7 @@ export class AgentLoop extends Service {
       const agent = machine
       assertLive()
 
+      // 初始化期间允许消息入队，但先不运行对话。会话就绪、setup 完成且 agent/created 处理完后才放行。
       return await agent.runMaintenance(async () => {
         publication = Promise.withResolvers<void>()
         try {
@@ -406,6 +418,7 @@ export class AgentLoop extends Service {
           assertLive()
           // The mounted backend routes announced live events into the active
           // write handle by session id; the loop only owns the handle itself.
+          // enter 使实例可按 ID 查到，announce 通知插件。若通知失败，下面的清理逻辑会撤销登记。
           detachAgent = loopCtx.agents.enter(agent)
           await loopCtx.agents.announce(agent, source, abort.signal)
           assertLive()
@@ -440,6 +453,7 @@ export class AgentLoop extends Service {
    * @returns the published running agent.
    */
   async create(id: SessionId, options: AgentOptions = {}, meta: Pick<SessionHeader, 'cwd'> = {}): Promise<Agent> {
+    // 这个便捷入口只返回 agent。需要持有 dispose() 的创建者应直接使用 ctx.agents.create()。
     return (await this.ctx.agents.create({ sessionId: id, agentOptions: options, meta })).agent
   }
 
@@ -476,6 +490,7 @@ export class AgentLoop extends Service {
    * @returns the published handle.
    */
   private async createAgent(ownerCtx: Context, options: CreateAgentOptions): Promise<AgentHandle> {
+    // 新会话先取得可写的 SessionData，再由 sessions.prepare() 构造 Session，最后把它交给智能体。
     const sessionId = options.sessionId
     const meta = options.meta === undefined ? undefined : { ...options.meta }
     const published = (async () => {
